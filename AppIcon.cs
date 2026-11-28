@@ -1,51 +1,35 @@
-using System.Drawing.Drawing2D;
+using System.Windows.Media.Imaging;
 
 namespace HdrToggle;
 
 /// <summary>
-/// Placeholder icon drawn in code until there's a real app.ico: a blue rounded square with a half-filled circle.
+/// app.ico, embedded in the exe: Color Profile Keeper's monitor with a brightness ramp on the screen.
+/// It has a frame for each tray and taskbar size, so callers pick the one made for the size they need
+/// rather than scaling a larger one down. Regenerate it with tools/make-icon.cs.
 /// </summary>
 internal static class AppIcon
 {
-    public static Bitmap Draw(int size)
-    {
-        var bmp = new Bitmap(size, size);
-        using var g = Graphics.FromImage(bmp);
-        g.SmoothingMode = SmoothingMode.AntiAlias;
-        float s = size / 16f;
+    private static Stream Open() => typeof(AppIcon).Assembly.GetManifestResourceStream("app.ico")!;
 
-        using (var square = RoundedRect(new RectangleF(1 * s, 1 * s, 14 * s, 14 * s), 3.5f * s))
-        using (var blue = new SolidBrush(Color.FromArgb(0x00, 0x67, 0xC0)))
-            g.FillPath(blue, square);
-
-        var circle = new RectangleF(4.4f * s, 4.4f * s, 7.2f * s, 7.2f * s);
-        using (var pen = new Pen(Color.White, Math.Max(1f, 1.3f * s)))
-            g.DrawEllipse(pen, circle);
-        g.FillPie(Brushes.White, circle.X, circle.Y, circle.Width, circle.Height, -90, 180);
-        return bmp;
-    }
-
+    /// <summary>The frame closest to <paramref name="size"/> pixels, for the tray.</summary>
     public static Icon Create(int size)
     {
-        using var bmp = Draw(size);
-        IntPtr handle = bmp.GetHicon();
-        try
-        {
-            using var fromHandle = Icon.FromHandle(handle);
-            return (Icon)fromHandle.Clone();
-        }
-        finally { Native.DestroyIcon(handle); }
+        using var stream = Open();
+        return new Icon(stream, size, size);
     }
 
-    private static GraphicsPath RoundedRect(RectangleF r, float radius)
+    /// <summary>A bitmap of the icon, for writing the notification icon to disk.</summary>
+    public static Bitmap Draw(int size)
     {
-        float d = radius * 2;
-        var path = new GraphicsPath();
-        path.AddArc(r.X, r.Y, d, d, 180, 90);
-        path.AddArc(r.Right - d, r.Y, d, d, 270, 90);
-        path.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
-        path.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
-        path.CloseFigure();
-        return path;
+        using var icon = Create(size);
+        return icon.ToBitmap();
+    }
+
+    /// <summary>The icon for WPF, from the smallest frame that's at least <paramref name="size"/> pixels.</summary>
+    public static BitmapSource ToImageSource(int size)
+    {
+        using var stream = Open();
+        var frames = new IconBitmapDecoder(stream, BitmapCreateOptions.None, BitmapCacheOption.OnLoad).Frames;
+        return frames.Where(f => f.PixelWidth >= size).MinBy(f => f.PixelWidth) ?? frames.MaxBy(f => f.PixelWidth)!;
     }
 }

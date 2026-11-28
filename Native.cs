@@ -279,7 +279,38 @@ internal static class Native
     [DllImport("kernel32.dll")] public static extern bool AttachConsole(int processId);
     [DllImport("kernel32.dll")] public static extern IntPtr GetStdHandle(int handle);
 
+    // ---------- Foreground ----------
+
+    public const int ASFW_ANY = -1;
+
+    [DllImport("user32.dll")] public static extern bool AllowSetForegroundWindow(int processId);
+
     // ---------- Icons ----------
 
     [DllImport("user32.dll")] public static extern bool DestroyIcon(IntPtr icon);
+
+    // ---------- Window placement and look (settings window, flyout, Identify overlay) ----------
+
+    public const uint SWP_NOSIZE = 0x0001, SWP_NOZORDER = 0x0004, SWP_NOACTIVATE = 0x0010;
+    public const int DWMWA_EXTENDED_FRAME_BOUNDS = 9;
+    public const int DWMWA_WINDOW_CORNER_PREFERENCE = 33;
+    public const int DWMWA_SYSTEMBACKDROP_TYPE = 38;
+    public const int DWMWCP_ROUND = 2;
+    public const int DWMSBT_TRANSIENTWINDOW = 3; // acrylic, as used by flyouts and menus
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct RECT { public int Left, Top, Right, Bottom; }
+
+    [DllImport("user32.dll")]
+    public static extern bool SetWindowPos(IntPtr hWnd, IntPtr after, int x, int y, int cx, int cy, uint flags);
+
+    [DllImport("user32.dll")]
+    public static extern bool GetWindowRect(IntPtr hWnd, out RECT rect);
+
+    /// <summary>With DWMWA_EXTENDED_FRAME_BOUNDS: the visible frame, without the invisible resize borders GetWindowRect includes.</summary>
+    [DllImport("dwmapi.dll")]
+    public static extern int DwmGetWindowAttribute(IntPtr hWnd, int attribute, out RECT value, int size);
+
+    [DllImport("dwmapi.dll")]
+    public static extern int DwmSetWindowAttribute(IntPtr hWnd, int attribute, ref int value, int size);
 }

@@ -1,15 +1,14 @@
 namespace HdrToggle;
 
 /// <summary>
-/// The tray icon and everything behind it: the shortcuts, the menu and the HDR switch itself.
-/// For now a left click switches HDR; once the flyout exists, a left click will open it instead.
+/// The tray icon and everything behind it: settings, shortcuts, the HDR switch, and the flyout and settings window.
+/// A left click opens the flyout; the right-click menu has the same actions plus Settings and Exit.
 /// </summary>
-internal sealed class TrayApp : ApplicationContext
+internal sealed class TrayApp : ApplicationContext, IAppHost
 {
     // Display changes arrive in bursts while Windows settles a new layout; act once after it goes quiet.
     private const int DebounceMs = 750;
 
-    private readonly AppSettings _settings = AppSettings.Load();
     private readonly NotifyIcon _tray;
     private readonly ContextMenuStrip _menu;
     private readonly ToolStripMenuItem _toggleItem, _startupItem;
@@ -18,22 +17,33 @@ internal sealed class TrayApp : ApplicationContext
     private readonly ChangeWatcher _watcher;
     private readonly HotkeyWindow _hotkey = new();
     private readonly System.Windows.Forms.Timer _debounce = new() { Interval = DebounceMs };
+    private readonly EventWaitHandle _showSettings = new(false, EventResetMode.AutoReset, Program.ShowSettingsEventName);
+    private readonly RegisteredWaitHandle _showSettingsWait;
     private WinAltBHook? _winAltB;
-    private bool _switching;
+    private bool _suspended;
+    private SettingsWindow? _settingsWindow;
+    private Flyout? _flyout;
+
+    public AppSettings Settings { get; } = AppSettings.Load();
+    public LastToggle? Last { get; private set; }
+    public bool Switching { get; private set; }
+    public bool GameBarInstalled { get; private set; }
+    public bool WinAltBActive => _winAltB is not null;
+    public event Action? StateChanged;
 
     public TrayApp()
     {
-        _toggleItem = new ToolStripMenuItem("Turn HDR on", null, (_, _) => ToggleHdr("tray menu")) { Font = new Font(SystemFonts.MenuFont!, FontStyle.Bold) };
+        _toggleItem = new ToolStripMenuItem("Turn HDR on", null, (_, _) => ToggleHdr("tray menu"));
         _startupItem = new ToolStripMenuItem("Start with Windows", null, (_, _) => ToggleStartup());
         _monitorsEnd = new ToolStripSeparator();
 
         _menu = new ContextMenuStrip();
+        _menu.Items.Add(new ToolStripMenuItem("Settings…", null, (_, _) => ShowSettings()) { Font = new Font(_menu.Font, FontStyle.Bold) });
         _menu.Items.Add(_toggleItem);
         _menu.Items.Add(new ToolStripSeparator());
         _menu.Items.Add(new ToolStripMenuItem("Monitors") { Enabled = false });
         _menu.Items.Add(_monitorsEnd);
         _menu.Items.Add(_startupItem);
-        _menu.Items.Add("Open settings file", null, (_, _) => OpenSettingsFile());
         _menu.Items.Add("Show log file", null, (_, _) => ShowLog());
         _menu.Items.Add(new ToolStripSeparator());
         _menu.Items.Add("Exit", null, (_, _) => ExitThread());
@@ -46,10 +56,16 @@ internal sealed class TrayApp : ApplicationContext
             ContextMenuStrip = _menu,
             Visible = true,
         };
-        _tray.MouseClick += (_, e) => { if (e.Button == MouseButtons.Left) ToggleHdr("tray icon"); };
+        _tray.MouseClick += (_, e) => { if (e.Button == MouseButtons.Left) ShowFlyout(); };
 
         _hotkey.Pressed += () => ToggleHdr("shortcut");
-        _debounce.Tick += (_, _) => { _debounce.Stop(); UpdateTooltip(); };
+        _debounce.Tick += (_, _) =>
+        {
+            _debounce.Stop();
+            CheckGameBar();
+            UpdateTooltip();
+            StateChanged?.Invoke();
+        };
         _watcher = new ChangeWatcher();
         _watcher.Changed += source =>
         {
@@ -58,27 +74,38 @@ internal sealed class TrayApp : ApplicationContext
             _debounce.Start();
         };
 
+        // A second launch of the exe sets this event; show the settings on the UI thread.
+        var ui = SynchronizationContext.Current!;
+        _showSettingsWait = ThreadPool.RegisterWaitForSingleObject(_showSettings,
+            (_, _) => ui.Post(_ => ShowSettings(), null), null, Timeout.Infinite, executeOnlyOnce: false);
+
         Log.Write("Started.");
-        if (_settings.IsNew)
+        if (Settings.IsNew)
         {
-            _settings.AddConnectedHdrMonitors(Displays.Enumerate());
-            TrySave();
+            Settings.AddConnectedHdrMonitors(Displays.Enumerate());
+            Save();
         }
-        ApplyShortcuts();
+
+        GameBarInstalled = GameBar.IsInstalled();
+        if (GameBarInstalled && Settings.UseWinAltB)
+            Log.Write("Game Bar is installed, so Win + Alt + B is left to it.");
+        if (ApplyShortcuts() is { } problem) ShowNotification("Shortcut not set", problem);
         UpdateTooltip();
     }
 
-    /// <summary>Registers the custom shortcut and starts or stops the Win + Alt + B hook to match the settings.</summary>
-    private void ApplyShortcuts()
-    {
-        if (_hotkey.Register(_settings.Hotkey) is { } problem)
-        {
-            Log.Write($"Shortcut: {problem}");
-            ShowNotification("Shortcut not set", problem);
-        }
-        else if (_settings.Hotkey is { Length: > 0 } hk) Log.Write($"Shortcut {hk} registered.");
+    // ---------- Shortcuts ----------
 
-        if (_settings.UseWinAltB && _winAltB is null)
+    /// <summary>Registers the custom shortcut and starts or stops the Win + Alt + B hook to match the settings.</summary>
+    /// <returns>Null when everything asked for is in place, otherwise a message for the user.</returns>
+    private string? ApplyShortcuts()
+    {
+        if (_suspended) return null;
+
+        string? problem = _hotkey.Register(Settings.Hotkey);
+        if (problem is not null) Log.Write($"Shortcut: {problem}");
+
+        bool wantHook = Settings.UseWinAltB && !GameBarInstalled;
+        if (wantHook && _winAltB is null)
         {
             _winAltB = new WinAltBHook(() => ToggleHdr("Win + Alt + B"));
             if (_winAltB.Installed) Log.Write("Catching Win + Alt + B.");
@@ -86,25 +113,88 @@ internal sealed class TrayApp : ApplicationContext
             {
                 _winAltB.Dispose();
                 _winAltB = null;
-                ShowNotification("Win + Alt + B not taken over", "Windows didn't allow HDR Toggle to watch the keyboard. Game Bar still handles it.");
+                problem ??= "Windows didn't allow HDR Toggle to watch for Win + Alt + B.";
             }
         }
-        else if (!_settings.UseWinAltB && _winAltB is not null)
+        else if (!wantHook && _winAltB is not null)
         {
             _winAltB.Dispose();
             _winAltB = null;
-            Log.Write("Win + Alt + B handed back to Game Bar.");
+            Log.Write("Stopped catching Win + Alt + B.");
         }
+        return problem;
     }
 
-    private async void ToggleHdr(string source)
+    public void SuspendShortcuts(bool suspended)
     {
-        if (_switching) return; // a second press while Windows is still switching modes would undo the first
-        _switching = true;
+        if (_suspended == suspended) return;
+        _suspended = suspended;
+        if (suspended)
+        {
+            _hotkey.Register(null);
+            _winAltB?.Dispose();
+            _winAltB = null;
+        }
+        else ApplyShortcuts();
+    }
+
+    public string? SetHotkey(string? hotkey)
+    {
+        string? old = Settings.Hotkey;
+        // Try it with Windows straight away, so a shortcut another app holds is refused while the user is looking.
+        if (_hotkey.Register(hotkey) is { } problem)
+        {
+            _hotkey.Register(_suspended ? null : old);
+            return problem;
+        }
+        if (_suspended) _hotkey.Register(null);
+
+        Settings.Hotkey = string.IsNullOrWhiteSpace(hotkey) ? null : hotkey;
+        Log.Write(Settings.Hotkey is null ? "Shortcut removed." : $"Shortcut set to {Settings.Hotkey}.");
+        return Save() ?? Changed();
+    }
+
+    public string? SetUseWinAltB(bool on)
+    {
+        if (on && GameBarInstalled)
+            return "Remove Xbox Game Bar first. It switches HDR on Win + Alt + B too, and Windows doesn't let other apps stop it.";
+        Settings.UseWinAltB = on;
+        string? problem = Save() ?? ApplyShortcuts();
+        Changed();
+        return problem;
+    }
+
+    private void CheckGameBar()
+    {
+        bool installed = GameBar.IsInstalled();
+        if (installed == GameBarInstalled) return;
+        GameBarInstalled = installed;
+        Log.Write(installed ? "Game Bar was installed." : "Game Bar was removed.");
+        ApplyShortcuts();
+        if (installed && Settings.UseWinAltB)
+            ShowNotification("Win + Alt + B handed back to Game Bar",
+                "Xbox Game Bar is installed again. It switches HDR on Win + Alt + B itself, so HDR Toggle stopped using that shortcut.");
+    }
+
+    public async Task<string?> RemoveGameBarAsync()
+    {
+        string? problem = await GameBar.RemoveAsync();
+        CheckGameBar();
+        Changed();
+        return problem;
+    }
+
+    // ---------- Switching HDR ----------
+
+    public async void ToggleHdr(string source)
+    {
+        if (Switching) return; // a second press while Windows is still switching modes would undo the first
+        Switching = true;
+        Changed();
         ToggleResult result;
         try
         {
-            var snapshot = _settings.SnapshotMonitors();
+            var snapshot = Settings.SnapshotMonitors();
             result = await Task.Run(() => HdrSwitcher.Toggle(snapshot));
         }
         catch (Exception ex)
@@ -113,7 +203,11 @@ internal sealed class TrayApp : ApplicationContext
             ShowNotification("Couldn't switch HDR", ex.Message);
             return;
         }
-        finally { _switching = false; }
+        finally
+        {
+            Switching = false;
+            Changed();
+        }
 
         if (result.Problem is { } problem)
         {
@@ -125,15 +219,97 @@ internal sealed class TrayApp : ApplicationContext
         string state = result.TurnedOn ? "on" : "off";
         Log.Write($"HDR {state} ({source}): {string.Join(", ", result.Changed)}" +
             (result.Failed.Count > 0 ? $"; failed: {string.Join(", ", result.Failed)}" : ""));
+        Last = new LastToggle(DateTime.Now, result.TurnedOn, source);
 
         if (result.Failed.Count > 0)
             ShowNotification($"Couldn't turn HDR {state} everywhere",
                 $"{string.Join(", ", result.Failed)} didn't switch. Check that HDR is allowed in Windows display settings.");
-        else if (_settings.NotifyOnToggle)
+        else if (Settings.NotifyOnToggle)
             ShowNotification($"HDR {state}", string.Join(", ", result.Changed));
 
         UpdateTooltip();
+        Changed();
     }
+
+    // ---------- Monitors and options ----------
+
+    public string? SetIncluded(string id, MonitorInfo? live, bool included)
+    {
+        var config = Settings.Monitors.GetValueOrDefault(id);
+        if (config is null && live is not null) config = Settings.Remember(live, Displays.Enumerate());
+        if (config is null) return "That monitor isn't in the settings any more.";
+        config.Enabled = included;
+        Log.Write($"{config.FriendlyName}: {(included ? "included" : "left out")}.");
+        return Save() ?? Changed();
+    }
+
+    public string? Forget(string id)
+    {
+        if (Settings.Monitors.Remove(id)) Log.Write($"Forgot monitor {id}.");
+        return Save() ?? Changed();
+    }
+
+    public string? SetNotifyOnToggle(bool on)
+    {
+        Settings.NotifyOnToggle = on;
+        return Save() ?? Changed();
+    }
+
+    private string? Save()
+    {
+        try
+        {
+            Settings.Save();
+            return null;
+        }
+        catch (Exception ex)
+        {
+            Log.Write($"Could not save settings: {ex.Message}");
+            return $"Settings not saved: {ex.Message}";
+        }
+    }
+
+    /// <summary>Tells the windows to redraw. Returns null so callers can end with <c>return Save() ?? Changed();</c>.</summary>
+    private string? Changed()
+    {
+        StateChanged?.Invoke();
+        return null;
+    }
+
+    // ---------- Windows ----------
+
+    public void ShowSettings()
+    {
+        CheckGameBar();
+        if (_settingsWindow is not null)
+        {
+            if (_settingsWindow.WindowState == System.Windows.WindowState.Minimized)
+                _settingsWindow.WindowState = System.Windows.WindowState.Normal;
+            _settingsWindow.Activate();
+            return;
+        }
+        SettingsWindow.EnsureWpf();
+        _settingsWindow = new SettingsWindow(this);
+        _settingsWindow.Closed += (_, _) => _settingsWindow = null;
+        // A WPF window on a WinForms message loop needs this for keyboard input (Tab, typing, accelerators).
+        System.Windows.Forms.Integration.ElementHost.EnableModelessKeyboardInterop(_settingsWindow);
+        _settingsWindow.Show();
+        _settingsWindow.Activate();
+    }
+
+    private void ShowFlyout()
+    {
+        if (_flyout is null)
+        {
+            SettingsWindow.EnsureWpf();
+            _flyout = new Flyout(this);
+            System.Windows.Forms.Integration.ElementHost.EnableModelessKeyboardInterop(_flyout);
+        }
+        if (!_flyout.IsVisible) CheckGameBar();
+        _flyout.Toggle();
+    }
+
+    // ---------- Tray ----------
 
     /// <summary>Fills the menu's monitor list from what's connected now, and the toggle and startup items.</summary>
     private void RefreshMenu()
@@ -145,39 +321,30 @@ internal sealed class TrayApp : ApplicationContext
         int at = _menu.Items.IndexOf(_monitorsEnd);
         foreach (var m in live.Where(m => m.Active))
         {
-            string text = m.HdrSupported ? $"{m.Label}    {m.DisplayName} · {m.ColorModeText}" : $"{m.Label}    {m.DisplayName} · no HDR";
-            var item = new ToolStripMenuItem(text)
+            var config = Settings.Find(m, live);
+            var item = new ToolStripMenuItem(m.HdrSupported ? m.Label : $"{m.Label} (no HDR)")
             {
                 Enabled = m.HdrSupported,
-                Checked = m.HdrSupported && _settings.Find(m, live)?.Enabled == true,
+                Checked = m.HdrSupported && config?.Enabled == true,
+                ShortcutKeyDisplayString = m.HdrSupported ? $"{m.DisplayName} · {m.ColorModeText}" : m.DisplayName,
             };
-            item.Click += (_, _) => SetIncluded(m, live, !item.Checked);
+            item.Click += (_, _) => SetIncluded(config is null ? m.Id : Settings.Monitors.First(kv => kv.Value == config).Key, m, !item.Checked);
             _menu.Items.Insert(at++, item);
             _monitorItems.Add(item);
         }
 
-        var included = IncludedLive(live);
-        _toggleItem.Text = included.Count > 0 && included.All(m => m.HdrOn) ? "Turn HDR off" : "Turn HDR on";
-        _toggleItem.Enabled = included.Count > 0;
-        _toggleItem.ShortcutKeyDisplayString = _settings.Hotkey ?? (_settings.UseWinAltB ? "Win+Alt+B" : null);
+        var included = HdrSwitcher.IncludedLive(Settings, live);
+        _toggleItem.Text = HdrSwitcher.WouldTurnOn(included) ? "Turn HDR on" : "Turn HDR off";
+        _toggleItem.Enabled = included.Count > 0 && !Switching;
+        _toggleItem.ShortcutKeyDisplayString = Settings.Hotkey ?? (WinAltBActive ? "Win+Alt+B" : null);
         _startupItem.Checked = Startup.IsEnabled();
     }
-
-    private void SetIncluded(MonitorInfo m, List<MonitorInfo> live, bool included)
-    {
-        _settings.Remember(m, live).Enabled = included;
-        TrySave();
-        UpdateTooltip();
-    }
-
-    private List<MonitorInfo> IncludedLive(List<MonitorInfo> live) =>
-        live.Where(m => m.Active && m.HdrSupported && _settings.Find(m, live)?.Enabled == true).ToList();
 
     private void UpdateTooltip()
     {
         try
         {
-            var included = IncludedLive(Displays.Enumerate());
+            var included = HdrSwitcher.IncludedLive(Settings, Displays.Enumerate());
             string text = included.Count == 0 ? "No monitors picked"
                 : included.All(m => m.HdrOn) ? "HDR on"
                 : included.Any(m => m.HdrOn) ? "HDR on for some monitors"
@@ -197,18 +364,8 @@ internal sealed class TrayApp : ApplicationContext
         }
         catch (Exception ex)
         {
-            Log.Write($"Could not show a toast notification ({ex.GetType().Name} 0x{ex.HResult:X8}: {ex}); showing a balloon tip instead.");
+            Log.Write($"Could not show a toast notification ({ex.GetType().Name} 0x{ex.HResult:X8}: {ex.Message}); showing a balloon tip instead.");
             _tray.ShowBalloonTip(5000, title, text, ToolTipIcon.Info);
-        }
-    }
-
-    private void TrySave()
-    {
-        try { _settings.Save(); }
-        catch (Exception ex)
-        {
-            Log.Write($"Could not save settings: {ex.Message}");
-            ShowNotification("Settings not saved", ex.Message);
         }
     }
 
@@ -220,13 +377,7 @@ internal sealed class TrayApp : ApplicationContext
             Log.Write($"Could not change Start with Windows: {ex.Message}");
             ShowNotification("Start with Windows not changed", ex.Message);
         }
-    }
-
-    private void OpenSettingsFile()
-    {
-        if (!File.Exists(AppSettings.FilePath)) TrySave();
-        try { Log.ShowFile(AppSettings.FilePath); }
-        catch (Exception ex) { ShowNotification("Couldn't show the settings file", ex.Message); }
+        Changed();
     }
 
     private void ShowLog()
@@ -238,6 +389,10 @@ internal sealed class TrayApp : ApplicationContext
     protected override void ExitThreadCore()
     {
         Log.Write("Exiting.");
+        _showSettingsWait.Unregister(null);
+        _showSettings.Dispose();
+        _settingsWindow?.Close();
+        _flyout?.Close();
         _winAltB?.Dispose();
         _hotkey.Dispose();
         _watcher.Dispose();

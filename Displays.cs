@@ -17,15 +17,18 @@ internal sealed record MonitorInfo(
     bool HdrOn,
     bool AcmOn,            // Auto Color Management is what's active right now (HDR off, ACM on)
     bool HasHdrStateApi,   // Windows reports HDR separately from ACM (24H2+), so the HDR-only set call works too
-    bool SerialFromDriver) // the serial came from the monitor driver (WMI), not just the EDID
+    bool SerialFromDriver, // the serial came from the monitor driver (WMI), not just the EDID
+    uint SourceId,         // the desktop's video source; only meaningful when Active
+    uint ConnectorInstance,
+    int DisplayNumber = 0) // the number Windows Settings shows ("Display 1"); 0 when not part of the desktop
 {
     /// <summary>The current color mode: "HDR", "ACM" or "SDR".</summary>
     public string ColorModeText => HdrOn ? "HDR" : AcmOn ? "ACM" : "SDR";
 
     public string Label => string.IsNullOrEmpty(FriendlyName) ? (Edid?.Name ?? DevicePath) : FriendlyName;
 
-    /// <summary>"DISPLAY1", or empty when the monitor isn't part of the desktop.</summary>
-    public string DisplayName => GdiName.StartsWith(@"\\.\", StringComparison.Ordinal) ? GdiName[4..] : GdiName;
+    /// <summary>"Display 1" as in Windows Settings, or empty when the monitor isn't part of the desktop.</summary>
+    public string DisplayName => DisplayNumber > 0 ? $"Display {DisplayNumber}" : "";
 
     /// <summary>EDID manufacturer-product, e.g. "AUS-27F4"; the fallback match key together with DevicePath.</summary>
     public string? Model => Edid is { } e ? $"{e.Manufacturer}-{e.ProductCode:X4}" : null;
@@ -59,7 +62,26 @@ internal static class Displays
             if (info is not null && seenPaths.Add(info.DevicePath)) result.Add(info);
         }
 
-        return AssignIds(result).OrderByDescending(m => m.Active).ThenBy(m => m.GdiName.Length).ThenBy(m => m.GdiName).ThenBy(m => m.Label).ToList();
+        return NumberDisplays(AssignIds(result).ToList())
+            .OrderByDescending(m => m.Active).ThenBy(m => m.DisplayNumber).ThenBy(m => m.Label).ToList();
+    }
+
+    /// <summary>
+    /// The numbers Windows Settings shows. The \\.\DISPLAYn names don't match them: n goes up each time the driver
+    /// recreates a display (driver updates, some sleeps and replugs), so it drifts to 6, 7 and beyond. Each graphics
+    /// card numbers its video sources from 0, and with one card Settings shows that number plus one. With several
+    /// cards, number the sources in order across them.
+    /// </summary>
+    private static IEnumerable<MonitorInfo> NumberDisplays(List<MonitorInfo> monitors)
+    {
+        var active = monitors.Where(m => m.Active).ToList();
+        bool oneCard = active.Select(m => m.TargetAdapterId).Distinct().Count() <= 1;
+        var order = active.OrderBy(m => m.TargetAdapterId.HighPart).ThenBy(m => m.TargetAdapterId.LowPart).ThenBy(m => m.SourceId).ToList();
+        foreach (var m in monitors)
+        {
+            if (!m.Active) yield return m;
+            else yield return m with { DisplayNumber = oneCard ? (int)m.SourceId + 1 : order.IndexOf(m) + 1 };
+        }
     }
 
     /// <summary>
@@ -169,7 +191,8 @@ internal static class Displays
         }
 
         return new MonitorInfo("", edid, tn.monitorDevicePath, tn.monitorFriendlyDeviceName, active,
-            p.targetInfo.adapterId, p.targetInfo.id, gdi, hdrSupported, hdrOn, acmOn, newApi, fromDriver);
+            p.targetInfo.adapterId, p.targetInfo.id, gdi, hdrSupported, hdrOn, acmOn, newApi, fromDriver,
+            p.sourceInfo.id, tn.connectorInstance);
     }
 
     /// <summary>
