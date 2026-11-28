@@ -9,13 +9,6 @@ Click the tray icon for a small panel with a big HDR button and a checkbox for e
   <img alt="The settings window with four monitors" src="docs/settings-light.png" width="760">
 </picture>
 
-## Problems it fixes
-
-- Turning HDR on in Windows Settings takes several clicks for each monitor.
-- Windows' own Win + Alt + B shortcut comes from Xbox Game Bar, and it decides which displays to switch.
-- With two HDR monitors, they can end up one on and one off. HDR Toggle turns every picked monitor on unless all of them already are, in which case it turns them all off.
-- You want a shortcut of your own that also works in full-screen games.
-
 ## Win + Alt + B
 
 HDR Toggle can take over Win + Alt + B, but only when Xbox Game Bar isn't installed. Game Bar answers that shortcut itself, in a way Windows doesn't let other apps block, so with both installed each would switch HDR on every press. While Game Bar is installed the option stays off, and the settings window offers to remove Game Bar for you. You can reinstall Game Bar from the Microsoft Store at any time; HDR Toggle then hands the shortcut back to it.
