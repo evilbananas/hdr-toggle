@@ -2,6 +2,9 @@ namespace HdrToggle;
 
 internal static class Program
 {
+    /// <summary>Set by a second launch, so starting the app again (say from the Start menu) opens its settings.</summary>
+    public const string ShowSettingsEventName = @"Local\HDRToggle.ShowSettings";
+
     [STAThread]
     private static int Main(string[] args)
     {
@@ -9,7 +12,19 @@ internal static class Program
         if (args.Length > 0) return Cli.Run(args);
 
         using var mutex = new Mutex(initiallyOwned: true, @"Local\HDRToggle", out bool first);
-        if (!first) return 0; // already running in this session
+        if (!first)
+        {
+            // Already running in this session: ask that copy to show its settings. This launch came from the user, so it
+            // may bring a window to the front; pass that on, or the settings window would open behind the others.
+            try
+            {
+                Native.AllowSetForegroundWindow(Native.ASFW_ANY);
+                using var show = EventWaitHandle.OpenExisting(ShowSettingsEventName);
+                show.Set();
+            }
+            catch (WaitHandleCannotBeOpenedException) { /* it's still starting or just exiting */ }
+            return 0;
+        }
 
         ApplicationConfiguration.Initialize();
         Application.Run(new TrayApp());

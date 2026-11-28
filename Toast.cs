@@ -56,13 +56,18 @@ internal static class Toast
     {
         if (_registered) return;
 
-        // The icon has to be a file on disk; write the app icon out as a PNG next to the settings.
+        // The icon has to be a file on disk; write the app icon out as a PNG next to the settings. Written once per run,
+        // so it follows the icon when the app is updated.
         string iconPath = Path.Combine(AppSettings.Folder, "toast-icon.png");
-        if (!File.Exists(iconPath))
+        try
         {
             Directory.CreateDirectory(AppSettings.Folder);
             using var bitmap = AppIcon.Draw(64);
             bitmap.Save(iconPath, System.Drawing.Imaging.ImageFormat.Png);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Runtime.InteropServices.ExternalException)
+        {
+            Log.Write($"Could not write the notification icon ({ex.Message}); keeping the old one.");
         }
 
         using var key = Registry.CurrentUser.CreateSubKey($@"Software\Classes\AppUserModelId\{AppId}");

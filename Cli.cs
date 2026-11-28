@@ -4,7 +4,7 @@ namespace HdrToggle;
 
 /// <summary>
 /// HdrToggle.exe --list                      monitors, HDR state, and whether settings include them
-/// HdrToggle.exe --hdr on|off &lt;id|all&gt;   switch one monitor (by settings id or DISPLAYn) or every HDR monitor
+/// HdrToggle.exe --hdr on|off &lt;id|n|all&gt; switch one monitor (by settings id or display number) or every HDR monitor
 /// HdrToggle.exe --toggle                    what the shortcut does, using settings.json
 /// </summary>
 internal static class Cli
@@ -12,7 +12,7 @@ internal static class Cli
     private const string Usage = """
         Usage:
           HdrToggle --list
-          HdrToggle --hdr on|off <id|DISPLAYn|all>
+          HdrToggle --hdr on|off <id|display number|all>
           HdrToggle --toggle
         """;
 
@@ -54,7 +54,7 @@ internal static class Cli
             string where = m.Active ? m.DisplayName : "inactive";
             string hdr = m.HdrSupported ? m.ColorModeText : "no HDR";
             string api = m.HasHdrStateApi ? "24H2 HDR API" : "advanced color API";
-            Console.WriteLine($"{where,-9} {m.Label,-24} {hdr,-6} {included,-13} {api,-18} {m.Id}");
+            Console.WriteLine($"{where,-10} {m.Label,-24} {hdr,-6} {included,-13} {api,-18} {m.Id}");
         }
         return 0;
     }
@@ -65,7 +65,8 @@ internal static class Cli
         var targets = which.Equals("all", StringComparison.OrdinalIgnoreCase)
             ? live.Where(m => m.Active && m.HdrSupported).ToList()
             : live.Where(m => m.Active && (m.Id.Equals(which, StringComparison.OrdinalIgnoreCase)
-                || m.DisplayName.Equals(which, StringComparison.OrdinalIgnoreCase))).ToList();
+                || m.DisplayNumber.ToString() == which
+                || m.GdiName.EndsWith(which, StringComparison.OrdinalIgnoreCase))).ToList();
         if (targets.Count == 0)
         {
             Console.Error.WriteLine($"No connected monitor matches \"{which}\". Run --list to see them.");

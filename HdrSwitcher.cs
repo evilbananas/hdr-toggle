@@ -5,6 +5,19 @@ internal sealed record ToggleResult(bool TurnedOn, List<string> Changed, List<st
 /// <summary>Turns HDR on or off together for every connected monitor that is switched on in the settings.</summary>
 internal static class HdrSwitcher
 {
+    /// <summary>The connected monitors a switch would change right now.</summary>
+    public static List<MonitorInfo> IncludedLive(AppSettings settings, IReadOnlyList<MonitorInfo> live)
+    {
+        var entries = settings.Monitors.Select(kv => (Id: kv.Key, Config: kv.Value)).ToList();
+        return MonitorMatcher.Assign(entries, live, e => e.Id, e => e.Config.Model, e => e.Config.LastDevicePath)
+            .Where(kv => kv.Key.Config.Enabled && kv.Value.Active && kv.Value.HdrSupported)
+            .Select(kv => kv.Value)
+            .ToList();
+    }
+
+    /// <summary>What a press would do: true turns HDR on, false off.</summary>
+    public static bool WouldTurnOn(List<MonitorInfo> included) => !(included.Count > 0 && included.All(m => m.HdrOn));
+
     /// <summary>
     /// If every included monitor already has HDR on, turns them all off; otherwise turns them all on,
     /// so one press always leaves them matching. Safe to call off the UI thread with a settings snapshot.

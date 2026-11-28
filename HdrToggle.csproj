@@ -14,6 +14,8 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <RootNamespace>HdrToggle</RootNamespace>
+    <!-- Program icon; the tray and windows load the same file. Regenerate it with tools/make-icon.cs. -->
+    <ApplicationIcon>app.ico</ApplicationIcon>
     <AssemblyName>HdrToggle</AssemblyName>
     <Version>0.1.0</Version>
     <Product>HDR Toggle</Product>
@@ -31,6 +33,9 @@
   <ItemGroup>
     <!-- UseWPF drops System.IO from the implicit usings because of System.Windows.Shapes.Path. -->
     <Using Include="System.IO" />
+    <!-- tools/ holds standalone file-based scripts, not part of the app. -->
+    <Compile Remove="tools/**" />
+    <EmbeddedResource Include="app.ico" LogicalName="app.ico" />
   </ItemGroup>
 
   <ItemGroup>

@@ -168,6 +168,14 @@ internal static class MonitorMatcher
         return result;
     }
 
+    /// <summary>The other way round: each connected monitor's saved entry. Monitors are compared by reference.</summary>
+    public static Dictionary<MonitorInfo, T> ByMonitor<T>(Dictionary<T, MonitorInfo> assigned) where T : notnull
+    {
+        var result = new Dictionary<MonitorInfo, T>(ReferenceEqualityComparer.Instance);
+        foreach (var (entry, monitor) in assigned) result[monitor] = entry;
+        return result;
+    }
+
     private static bool Same(string? a, string? b) => a is not null && string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
 }
 
