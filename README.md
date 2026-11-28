@@ -5,11 +5,6 @@ A Windows 11 tray app that turns HDR on and off for the monitors you pick, all a
 Click the tray icon for a small panel with a big HDR button and a checkbox for each monitor. The settings window, opened from the panel's gear or by starting the app again, is where you set a shortcut and choose what runs at sign-in.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/flyout-dark.png">
-  <img alt="The tray panel with HDR on for two monitors" src="docs/flyout-light.png" width="360">
-</picture>
-
-<picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/settings-dark.png">
   <img alt="The settings window with four monitors" src="docs/settings-light.png" width="760">
 </picture>
