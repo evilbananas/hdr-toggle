@@ -1,6 +1,6 @@
 // Generates app.ico (the tray and program icon) and a preview PNG.
-// Run from the repo root:  dotnet run --file tools/make-icon.cs
-// Optional argument: a path for the preview PNG (default: icon-preview.png in the current folder).
+// Run from the repo root:  dotnet run --file tools/make-icon.cs -- [split|ramp] [preview.png]
+// The screen design defaults to split; the preview defaults to icon-preview.png in the current folder.
 #:package System.Drawing.Common@10.0.0
 #:property TargetFramework=net10.0-windows
 
@@ -11,19 +11,27 @@ using System.Drawing.Imaging;
 // The tray and small icons ask for 16/20/24/28/32 at 100-200% scale, the taskbar for 24/30/36/42/48.
 int[] sizes = [16, 20, 24, 28, 30, 32, 36, 40, 42, 48, 64, 256];
 string icoPath = "app.ico";
-string previewPath = args.Length > 0 ? args[0] : "icon-preview.png";
+string design = args.Length > 0 ? args[0] : "split";
+string previewPath = args.Length > 1 ? args[1] : "icon-preview.png";
 
-var frames = sizes.Select(Draw).ToList();
+// What's on the screen, given a point on it (0-1 across, 0-1 down).
+Func<double, double, Color> screen = design switch
+{
+    "split" => Split,
+    "ramp" => (tx, _) => Ramp(tx),
+    _ => throw new ArgumentException($"Unknown design \"{design}\". Use split or ramp."),
+};
+
+var frames = sizes.Select(size => Draw(size, screen)).ToList();
 WriteIco(icoPath, frames);
 WritePreview(previewPath, frames);
 Console.WriteLine($"Wrote {Path.GetFullPath(icoPath)} and {Path.GetFullPath(previewPath)}");
 
 // Color Profile Keeper's gray monitor (same frame, dark line and per-size layout, so the two apps match in the tray),
-// with a brightness ramp on the screen instead of its spectrum: near black on the left to bright gold on the right,
-// standing for the wider range of brightness HDR adds. The design is on a 16-unit grid (at 16 px one unit is
+// with HDR Toggle's own screen instead of its spectrum. The design is on a 16-unit grid (at 16 px one unit is
 // one pixel), but sizes that aren't a multiple of 16 can't just scale it: the rounding makes the edges uneven
 // on the two sides. So each size gets its own whole-pixel layout from Fit.
-static Bitmap Draw(int size)
+static Bitmap Draw(int size, Func<double, double, Color> screen)
 {
     var bmp = new Bitmap(size, size, PixelFormat.Format32bppArgb);
     using var g = Graphics.FromImage(bmp);
@@ -41,20 +49,22 @@ static Bitmap Draw(int size)
     g.SmoothingMode = SmoothingMode.None;
     g.FillRectangle(bezelBrush, l.Margin + l.Frame, l.Top + l.Frame, frameW - 2 * l.Frame, frameH - 2 * l.Frame);
 
-    // One color per pixel column, running from dark to bright. Each column averages four samples across its width,
-    // so the ramp stays smooth at 16 px, where a column covers a big step of the ramp.
-    int screenX = l.Margin + l.Frame + l.Line, screenW = 3 * l.BarW;
-    for (int x = 0; x < screenW; x++)
-    {
-        int r = 0, gr = 0, bl = 0;
-        for (int s = 0; s < 4; s++)
+    // Each screen pixel averages a 4 x 4 grid of samples, so gradients stay smooth at 16 px, where one pixel
+    // covers a big step of them, and an edge that falls inside a pixel is blended rather than jagged.
+    int screenX = l.Margin + l.Frame + l.Line, screenY = l.Top + l.Frame + l.Line, screenW = 3 * l.BarW;
+    const int n = 4;
+    for (int y = 0; y < l.BarH; y++)
+        for (int x = 0; x < screenW; x++)
         {
-            var c = Ramp((x + (s + 0.5) / 4) / screenW);
-            r += c.R; gr += c.G; bl += c.B;
+            int r = 0, gr = 0, bl = 0;
+            for (int sy = 0; sy < n; sy++)
+                for (int sx = 0; sx < n; sx++)
+                {
+                    var c = screen((x + (sx + 0.5) / n) / screenW, (y + (sy + 0.5) / n) / l.BarH);
+                    r += c.R; gr += c.G; bl += c.B;
+                }
+            bmp.SetPixel(screenX + x, screenY + y, Color.FromArgb(r / (n * n), gr / (n * n), bl / (n * n)));
         }
-        using var b = new SolidBrush(Color.FromArgb(r / 4, gr / 4, bl / 4));
-        g.FillRectangle(b, screenX + x, l.Top + l.Frame + l.Line, 1, l.BarH);
-    }
 
     int neckY = l.Top + frameH;
     g.FillRectangle(grayBrush, (size - l.NeckW) / 2, neckY, l.NeckW, l.NeckH);
@@ -63,7 +73,17 @@ static Bitmap Draw(int size)
     return bmp;
 }
 
-// The ramp's color at t (0 = left edge, 1 = right edge): near black, a cool mid gray, gold, then warm white.
+// Split: the left half plain SDR gray, the right half a bright HDR glow, warm white at the top to gold at the bottom.
+static Color Split(double tx, double ty)
+{
+    if (tx < 0.5) return Color.FromArgb(78, 84, 96);
+    Color top = Color.FromArgb(255, 250, 232), bottom = Color.FromArgb(255, 186, 64);
+    int Mix(int a, int b) => (int)Math.Round(a + (b - a) * ty);
+    return Color.FromArgb(Mix(top.R, bottom.R), Mix(top.G, bottom.G), Mix(top.B, bottom.B));
+}
+
+// Ramp: near black on the left to bright gold on the right, for the wider range of brightness HDR adds.
+// The color at t (0 = left edge, 1 = right edge): near black, a cool mid gray, gold, then warm white.
 static Color Ramp(double t)
 {
     (double At, Color C)[] stops =

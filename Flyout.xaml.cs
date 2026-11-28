@@ -71,11 +71,15 @@ internal partial class Flyout : Window
                 m.HdrSupported);
         }).ToList();
 
-        var keys = _host.Settings.Hotkey?.Split('+').ToList() ?? [];
-        HotkeyKeys.ItemsSource = keys;
-        HotkeyKeys.Visibility = keys.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
-        NoHotkeyText.Visibility = keys.Count > 0 ? Visibility.Collapsed : Visibility.Visible;
-        WinAltBKeys.ItemsSource = _host.WinAltBActive ? new[] { "Win", "Alt", "B" } : null;
+        // The custom shortcut sits by the keyboard icon. Win + Alt + B goes on the right when there's a custom one too,
+        // and takes the left spot when it's the only shortcut. "No shortcut" only when there's neither.
+        var custom = _host.Settings.Hotkey?.Split('+').ToList() ?? [];
+        string[]? winAltB = _host.WinAltBActive ? ["Win", "Alt", "B"] : null;
+        var left = custom.Count > 0 ? custom : winAltB?.ToList() ?? [];
+        HotkeyKeys.ItemsSource = left;
+        HotkeyKeys.Visibility = left.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        NoHotkeyText.Visibility = left.Count > 0 ? Visibility.Collapsed : Visibility.Visible;
+        WinAltBKeys.ItemsSource = custom.Count > 0 ? winAltB : null;
     }
 
     private void Tile_Click(object sender, RoutedEventArgs e)
