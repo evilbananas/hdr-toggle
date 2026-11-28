@@ -25,6 +25,8 @@ the settings window of the copy that's running, so close an installed copy first
 
 The app's settings and log are in `%APPDATA%\HDRToggle`.
 
+CI builds every push to `main` and every pull request.
+
 For checking the HDR switch without the tray, the exe also has a command-line mode:
 
 ```powershell
@@ -42,6 +44,35 @@ HdrToggle.exe --toggle               # what the shortcut does, using settings.js
 This writes `dist\HDRToggle-Setup-<version>.exe`, with the version taken from `<Version>` in `HdrToggle.csproj`. The
 installer doesn't include the .NET runtime. It downloads the .NET Desktop Runtime during setup if the PC doesn't have
 it.
+
+## Updating the screenshots
+
+```powershell
+dotnet run --file tools/screenshot.cs
+```
+
+This opens the settings window and the tray panel with made-up monitors and captures each in light and dark mode to
+`docs\settings-light.png`, `docs\settings-dark.png`, `docs\flyout-light.png` and `docs\flyout-dark.png`. A plain
+background covers the screens while it runs. Keep the mouse away from the windows.
+
+## Releasing
+
+Commit everything on `main`, then run:
+
+```powershell
+./release.ps1 <x.y.z>
+```
+
+You can also pass `patch`, `minor` or `major` to bump from the current version. The script:
+
+1. Stops if there are uncommitted changes, you're not on `main`, or the tag already exists.
+2. Builds the app and stops if the build fails.
+3. Sets `<Version>` in `HdrToggle.csproj`.
+4. Commits the change as `Bump version to v<x.y.z>` and creates the tag `v<x.y.z>`.
+5. Pushes the commit and the tag to GitHub.
+
+The tag starts the [release workflow](.github/workflows/release.yml), which checks that the tag matches the csproj
+version, builds the installer and creates a GitHub release with it attached.
 
 ## Updating the icon
 

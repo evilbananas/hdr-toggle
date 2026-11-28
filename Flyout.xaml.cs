@@ -48,12 +48,15 @@ internal partial class Flyout : Window
 
     public void Refresh()
     {
-        var live = Displays.Enumerate();
+        var live = _host.Monitors();
         var included = HdrSwitcher.IncludedLive(_host.Settings, live);
         int onCount = included.Count(m => m.HdrOn);
 
         Tile.IsEnabled = included.Count > 0 && !_host.Switching;
-        Tile.Tag = included.Count > 0 && onCount == included.Count ? "On" : null;
+        bool allOn = included.Count > 0 && onCount == included.Count;
+        Tile.Tag = allOn ? "On" : null;
+        // White on the accent color in light mode, black in dark mode, as on Windows' own accent buttons.
+        Tile.SetResourceReference(ForegroundProperty, allOn ? "TextOnAccentFillColorPrimaryBrush" : "TextFillColorPrimaryBrush");
         TileState.Text = included.Count == 0 ? "" : onCount == included.Count ? "On" : onCount > 0 ? "Mixed" : "Off";
         TileDetail.Text = included.Count == 0 ? "Pick a monitor below" : string.Join(", ", included.Select(m => m.Label));
 

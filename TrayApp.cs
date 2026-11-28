@@ -30,6 +30,7 @@ internal sealed class TrayApp : ApplicationContext, IAppHost
     public bool GameBarInstalled { get; private set; }
     public bool WinAltBActive => _winAltB is not null;
     public event Action? StateChanged;
+    public List<MonitorInfo> Monitors() => Displays.Enumerate();
 
     public TrayApp()
     {

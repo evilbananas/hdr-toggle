@@ -36,6 +36,8 @@
     <!-- tools/ holds standalone file-based scripts, not part of the app. -->
     <Compile Remove="tools/**" />
     <EmbeddedResource Include="app.ico" LogicalName="app.ico" />
+    <!-- tools/screenshot.cs builds as an assembly named "screenshot" and drives the windows with sample data. -->
+    <InternalsVisibleTo Include="screenshot" />
   </ItemGroup>
 
   <ItemGroup>

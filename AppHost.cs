@@ -21,6 +21,9 @@ internal interface IAppHost
     /// <summary>Something the windows show changed: monitors, HDR state, settings, or Game Bar.</summary>
     event Action? StateChanged;
 
+    /// <summary>The connected monitors. The windows ask for them here, so tools/screenshot.cs can show made-up ones.</summary>
+    List<MonitorInfo> Monitors();
+
     void ToggleHdr(string source);
 
     /// <summary>Includes or leaves out a monitor when HDR is switched. <paramref name="live"/> is null for one that isn't connected.</summary>
