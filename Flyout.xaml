@@ -35,7 +35,7 @@
                             <Trigger Property="Tag" Value="On">
                                 <Setter TargetName="Bd" Property="Background" Value="{DynamicResource AccentFillColorDefaultBrush}" />
                                 <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}" />
-                                <Setter TargetName="Bd" Property="TextElement.Foreground" Value="{DynamicResource TextOnAccentFillColorPrimaryBrush}" />
+                                <!-- The text color is set on the button in Flyout.Refresh: from here it didn't follow a theme change. -->
                             </Trigger>
                             <MultiTrigger>
                                 <MultiTrigger.Conditions>

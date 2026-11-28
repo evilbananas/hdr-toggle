@@ -105,7 +105,7 @@ internal partial class SettingsWindow : Window
     /// <summary>Reads everything again: monitors, HDR state, shortcuts and switches.</summary>
     public void Refresh()
     {
-        var live = Displays.Enumerate();
+        var live = _host.Monitors();
         RefreshRows(live);
         RefreshToggle(live);
         RefreshShortcuts();
