@@ -274,7 +274,7 @@
                         <TextBlock Text="&#xEA8F;" Style="{StaticResource Icon}" FontSize="18" />
                         <StackPanel Grid.Column="1" Margin="0,0,12,0">
                             <TextBlock Text="Notify me when HDR changes" />
-                            <TextBlock Text="Shown as a Windows toast notification" Style="{StaticResource Secondary}" />
+                            <TextBlock Text="Not shown when you switch HDR from the tray panel" Style="{StaticResource Secondary}" />
                         </StackPanel>
                         <CheckBox x:Name="NotifySwitch" Grid.Column="2" Style="{StaticResource Switch}" Click="Notify_Click"
                                   AutomationProperties.Name="Notify me when HDR changes" />
