@@ -13,7 +13,7 @@ HDR Toggle can take over Win + Alt + B, but only when Xbox Game Bar isn't instal
 
 ## Install
 
-Run `HDRToggle-Setup-<version>.exe`. It installs for your account only, with no admin prompt, and installs the .NET Desktop Runtime if it's missing. Start with Windows is ticked by default.
+Run `HDRToggle-Setup-<version>.exe`. It installs the .NET Desktop Runtime if needed.
 
 Settings are kept in `%APPDATA%\HDRToggle\settings.json`, next to the log.
 
