@@ -213,7 +213,7 @@
                             <TextBlock Text="&#xE7FC;" Style="{StaticResource Icon}" FontSize="18" />
                             <StackPanel Grid.Column="1" Margin="0,0,12,0">
                                 <TextBlock Text="Use Win + Alt + B" />
-                                <TextBlock Text="Takes over Windows' built-in HDR shortcut for the monitors above" Style="{StaticResource Secondary}" />
+                                <TextBlock Text="Windows' default built-in shortcut" Style="{StaticResource Secondary}" />
                                 <!-- Without Game Bar, a way back to it. The Store lists it as "Game Bar", and its search often misses it. -->
                                 <TextBlock x:Name="ReinstallGameBarText" Style="{StaticResource Secondary}" Margin="0,2,0,0" Visibility="Collapsed">
                                     Want Game Bar back? <Hyperlink Click="ReinstallGameBar_Click"
