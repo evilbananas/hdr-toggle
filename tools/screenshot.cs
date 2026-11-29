@@ -141,5 +141,6 @@ sealed class SampleHost : IAppHost
     public string? SetNotifyOnToggle(bool on) => null;
     public void SuspendShortcuts(bool suspended) { }
     public Task<string?> RemoveGameBarAsync() => Task.FromResult<string?>(null);
+    public void CheckGameBar() { }
     public void ShowSettings() { }
 }

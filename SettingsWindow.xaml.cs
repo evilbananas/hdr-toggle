@@ -96,6 +96,9 @@ internal partial class SettingsWindow : Window
         Refresh();
     }
 
+    // Game Bar may have been installed or removed from the Store while the window was in the background.
+    private void Window_Activated(object? sender, EventArgs e) => _host.CheckGameBar();
+
     private void Window_Closed(object? sender, EventArgs e)
     {
         _host.StateChanged -= Refresh;
@@ -183,6 +186,7 @@ internal partial class SettingsWindow : Window
 
         bool gameBar = _host.GameBarInstalled;
         GameBarRow.Visibility = gameBar ? Visibility.Visible : Visibility.Collapsed;
+        ReinstallGameBarText.Visibility = gameBar ? Visibility.Collapsed : Visibility.Visible;
         WinAltBSwitch.IsEnabled = !gameBar;
         WinAltBSwitch.IsChecked = _host.Settings.UseWinAltB && !gameBar;
     }
@@ -368,6 +372,21 @@ internal partial class SettingsWindow : Window
         RemoveGameBarButton.IsEnabled = true;
         ShowError(problem);
         RefreshShortcuts();
+    }
+
+    private void ReinstallGameBar_Click(object sender, RoutedEventArgs e)
+    {
+        // Game Bar's Store page. The window notices the reinstall when it's next focused (Window_Activated).
+        try
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(
+                "ms-windows-store://pdp/?productid=9NZKPSTSNW4P") { UseShellExecute = true })?.Dispose();
+        }
+        catch (Exception ex)
+        {
+            Log.Write($"Could not open the Microsoft Store: {ex.Message}");
+            ShowError("Windows couldn't open the Microsoft Store. Search for \"Game Bar\" there instead.");
+        }
     }
 
     // ---------- General ----------

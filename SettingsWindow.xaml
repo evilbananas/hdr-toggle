@@ -8,7 +8,7 @@
         WindowStartupLocation="CenterScreen"
         SourceInitialized="Window_SourceInitialized" SizeChanged="Window_SizeChanged"
         LocationChanged="Window_LocationChanged" DpiChanged="Window_DpiChanged"
-        StateChanged="Window_StateChanged" PreviewKeyDown="Window_PreviewKeyDown" Closed="Window_Closed">
+        StateChanged="Window_StateChanged" Activated="Window_Activated" PreviewKeyDown="Window_PreviewKeyDown" Closed="Window_Closed">
 
     <!-- The content runs up into the title bar, as in Windows Settings. The frame extends over the whole window so
          Mica shows through and Windows still draws the real caption buttons (with snap layouts) at the top right. -->
@@ -214,6 +214,11 @@
                             <StackPanel Grid.Column="1" Margin="0,0,12,0">
                                 <TextBlock Text="Use Win + Alt + B" />
                                 <TextBlock Text="Windows' HDR shortcut switches only the monitors above" Style="{StaticResource Secondary}" />
+                                <!-- Without Game Bar, a way back to it. The Store lists it as "Game Bar", and its search often misses it. -->
+                                <TextBlock x:Name="ReinstallGameBarText" Style="{StaticResource Secondary}" Margin="0,2,0,0" Visibility="Collapsed">
+                                    Want Game Bar back? <Hyperlink Click="ReinstallGameBar_Click"
+                                        ToolTip="Opens Game Bar in the Microsoft Store. Win + Alt + B stops working here once it's installed.">Get it from the Microsoft Store</Hyperlink>
+                                </TextBlock>
                             </StackPanel>
                             <CheckBox x:Name="WinAltBSwitch" Grid.Column="2" Style="{StaticResource Switch}" Click="WinAltB_Click"
                                       AutomationProperties.Name="Use Win + Alt + B" />

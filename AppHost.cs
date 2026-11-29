@@ -45,5 +45,8 @@ internal interface IAppHost
 
     Task<string?> RemoveGameBarAsync();
 
+    /// <summary>Looks again for Game Bar, in case it was installed or removed while the app ran.</summary>
+    void CheckGameBar();
+
     void ShowSettings();
 }
