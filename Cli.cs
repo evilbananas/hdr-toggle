@@ -6,6 +6,7 @@ namespace HdrToggle;
 /// HdrToggle.exe --list                      monitors, HDR state, and whether settings include them
 /// HdrToggle.exe --hdr on|off &lt;id|n|all&gt; switch one monitor (by settings id or display number) or every HDR monitor
 /// HdrToggle.exe --toggle                    what the shortcut does, using settings.json
+/// HdrToggle.exe --only &lt;name|id&gt;         include one saved monitor and leave out the others
 /// </summary>
 internal static class Cli
 {
@@ -14,6 +15,10 @@ internal static class Cli
           HdrToggle --list
           HdrToggle --hdr on|off <id|display number|all>
           HdrToggle --toggle
+          HdrToggle --only <name|id>
+
+        --only includes one saved monitor in the HDR switch and leaves out the others. It takes a monitor's id
+        or the start of its name, e.g. "LG TV". The monitor doesn't have to be connected.
         """;
 
     public static int Run(string[] args)
@@ -31,6 +36,9 @@ internal static class Cli
                     return SetHdr(args[1] == "on", args[2]);
                 case "--toggle":
                     return Toggle();
+                // Joined, so an unquoted name still works: Start-Process passes '--only', 'LG TV' as --only LG TV.
+                case "--only" when args.Length >= 2 && string.Join(' ', args[1..]).Trim() is { Length: > 0 } query:
+                    return IncludeOnly(query);
                 default:
                     Console.Error.WriteLine(Usage);
                     return 2;
@@ -93,5 +101,29 @@ internal static class Cli
         Console.WriteLine($"HDR {(r.TurnedOn ? "on" : "off")}: {string.Join(", ", r.Changed)}");
         if (r.Failed.Count > 0) Console.WriteLine($"Failed: {string.Join(", ", r.Failed)}");
         return r.Failed.Count == 0 ? 0 : 1;
+    }
+
+    private static int IncludeOnly(string query)
+    {
+        CommandResult result;
+        if (Mutex.TryOpenExisting(Program.MutexName, out var running))
+        {
+            // The tray app saves its in-memory settings on every change, so it has to make this one too.
+            running.Dispose();
+            result = CommandPipe.Send(IncludeOnlyCommand.Name, query);
+        }
+        else
+        {
+            var settings = AppSettings.Load();
+            result = IncludeOnlyCommand.Run(settings, query, () =>
+            {
+                try { settings.Save(); return null; }
+                catch (Exception ex) { return $"Settings not saved: {ex.Message}"; }
+            });
+        }
+
+        if (result.Output.Length > 0) Console.WriteLine(result.Output);
+        if (result.Error.Length > 0) Console.Error.WriteLine(result.Error);
+        return result.ExitCode;
     }
 }

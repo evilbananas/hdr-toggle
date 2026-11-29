@@ -69,6 +69,33 @@ internal sealed class AppSettings
         return config;
     }
 
+    /// <summary>
+    /// The ids of the saved entries that <paramref name="query"/> names, connected or not: the entry whose id it is,
+    /// or else every entry whose name starts with it. Case-insensitive. More than one result means it's ambiguous.
+    /// </summary>
+    public List<string> MatchSaved(string query)
+    {
+        query = query.Trim();
+        if (query.Length == 0) return [];
+        if (Monitors.Keys.FirstOrDefault(k => k.Equals(query, StringComparison.OrdinalIgnoreCase)) is { } id) return [id];
+        return Monitors.Where(kv => kv.Value.FriendlyName?.StartsWith(query, StringComparison.OrdinalIgnoreCase) == true)
+            .Select(kv => kv.Key).ToList();
+    }
+
+    /// <summary>Includes the saved entry <paramref name="id"/> and leaves out all the others. False if nothing changed.</summary>
+    public bool IncludeOnly(string id)
+    {
+        bool changed = false;
+        foreach (var (key, config) in Monitors)
+        {
+            bool include = key.Equals(id, StringComparison.OrdinalIgnoreCase);
+            if (config.Enabled == include) continue;
+            config.Enabled = include;
+            changed = true;
+        }
+        return changed;
+    }
+
     /// <summary>First run: include every connected monitor that can do HDR, so the shortcut works straight away.</summary>
     public void AddConnectedHdrMonitors(IReadOnlyList<MonitorInfo> live)
     {

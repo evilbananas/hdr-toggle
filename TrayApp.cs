@@ -19,6 +19,7 @@ internal sealed class TrayApp : ApplicationContext, IAppHost
     private readonly System.Windows.Forms.Timer _debounce = new() { Interval = DebounceMs };
     private readonly EventWaitHandle _showSettings = new(false, EventResetMode.AutoReset, Program.ShowSettingsEventName);
     private readonly RegisteredWaitHandle _showSettingsWait;
+    private readonly CommandPipe _commands;
     private WinAltBHook? _winAltB;
     private bool _suspended;
     private SettingsWindow? _settingsWindow;
@@ -86,6 +87,8 @@ internal sealed class TrayApp : ApplicationContext, IAppHost
             Settings.AddConnectedHdrMonitors(Displays.Enumerate());
             Save();
         }
+        // Commands from the command line, such as --only, run here so this copy's settings stay the ones on disk.
+        _commands = new CommandPipe(ui, RunCommand);
 
         GameBarInstalled = GameBar.IsInstalled();
         if (GameBarInstalled && Settings.UseWinAltB)
@@ -233,6 +236,15 @@ internal sealed class TrayApp : ApplicationContext, IAppHost
     }
 
     // ---------- Monitors and options ----------
+
+    private CommandResult RunCommand(string command, string argument)
+    {
+        if (command != IncludeOnlyCommand.Name) return new(2, Error: $"Unknown command \"{command}\".");
+        var result = IncludeOnlyCommand.Run(Settings, argument, Save);
+        UpdateTooltip();
+        Changed();
+        return result;
+    }
 
     public string? SetIncluded(string id, MonitorInfo? live, bool included)
     {
@@ -392,6 +404,7 @@ internal sealed class TrayApp : ApplicationContext, IAppHost
         Log.Write("Exiting.");
         _showSettingsWait.Unregister(null);
         _showSettings.Dispose();
+        _commands.Dispose();
         _settingsWindow?.Close();
         _flyout?.Close();
         _winAltB?.Dispose();
