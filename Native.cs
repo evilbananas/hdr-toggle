@@ -296,7 +296,7 @@ internal static class Native
     public const int DWMWA_WINDOW_CORNER_PREFERENCE = 33;
     public const int DWMWA_SYSTEMBACKDROP_TYPE = 38;
     public const int DWMWCP_ROUND = 2;
-    public const int DWMSBT_TRANSIENTWINDOW = 3; // acrylic, as used by flyouts and menus
+    public const int DWMSBT_MAINWINDOW = 2; // Mica, tinted by the wallpaper, as WPF gives the settings window
 
     [StructLayout(LayoutKind.Sequential)]
     public struct RECT { public int Left, Top, Right, Bottom; }

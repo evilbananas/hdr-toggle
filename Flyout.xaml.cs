@@ -121,9 +121,10 @@ internal partial class Flyout : Window
     private void Window_SourceInitialized(object? sender, EventArgs e)
     {
         var hwnd = new WindowInteropHelper(this).Handle;
-        int round = DWMWCP_ROUND, acrylic = DWMSBT_TRANSIENTWINDOW;
+        // Mica, like the settings window. Acrylic would tint the panel with whatever is behind it, such as a full taskbar.
+        int round = DWMWCP_ROUND, mica = DWMSBT_MAINWINDOW;
         DwmSetWindowAttribute(hwnd, DWMWA_WINDOW_CORNER_PREFERENCE, ref round, sizeof(int));
-        DwmSetWindowAttribute(hwnd, DWMWA_SYSTEMBACKDROP_TYPE, ref acrylic, sizeof(int));
+        DwmSetWindowAttribute(hwnd, DWMWA_SYSTEMBACKDROP_TYPE, ref mica, sizeof(int));
         ShowTitleIcon();
     }
 
