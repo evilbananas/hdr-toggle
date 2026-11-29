@@ -197,6 +197,7 @@ internal sealed class TrayApp : ApplicationContext, IAppHost
         Switching = true;
         Changed();
         ToggleResult result;
+        (string Title, string Text)? failure = null;
         try
         {
             var snapshot = Settings.SnapshotMonitors();
@@ -205,19 +206,20 @@ internal sealed class TrayApp : ApplicationContext, IAppHost
         catch (Exception ex)
         {
             Log.Write($"Switching HDR failed: {ex}");
-            ShowNotification("Couldn't switch HDR", ex.Message);
+            failure = ("Couldn't switch HDR", ex.Message);
             return;
         }
         finally
         {
             Switching = false;
             Changed();
+            if (failure is { } f) ReportProblem(f.Title, f.Text);
         }
 
         if (result.Problem is { } problem)
         {
             Log.Write($"HDR not switched ({source}): {problem}");
-            ShowNotification("HDR not switched", problem);
+            ReportProblem("HDR not switched", problem);
             return;
         }
 
@@ -226,14 +228,25 @@ internal sealed class TrayApp : ApplicationContext, IAppHost
             (result.Failed.Count > 0 ? $"; failed: {string.Join(", ", result.Failed)}" : ""));
         Last = new LastToggle(DateTime.Now, result.TurnedOn, source);
 
-        if (result.Failed.Count > 0)
-            ShowNotification($"Couldn't turn HDR {state} everywhere",
-                $"{string.Join(", ", result.Failed)} didn't switch. Check that HDR is allowed in Windows display settings.");
-        else if (Settings.NotifyOnToggle)
-            ShowNotification($"HDR {state}", string.Join(", ", result.Changed));
-
         UpdateTooltip();
         Changed();
+
+        if (result.Failed.Count > 0)
+            ReportProblem($"Couldn't turn HDR {state} everywhere",
+                $"{string.Join(", ", result.Failed)} didn't switch. Check that HDR is allowed in Windows display settings.");
+        // The flyout's tile already shows the new state, and the toast would pop up on top of it.
+        else if (Settings.NotifyOnToggle && source != "flyout")
+            ShowNotification($"HDR {state}", string.Join(", ", result.Changed));
+    }
+
+    /// <summary>
+    /// A toast, and the same message under the flyout's tile while it's open, since the toast can cover the tile.
+    /// Called after Changed(), so the flyout has refreshed before the message goes in.
+    /// </summary>
+    private void ReportProblem(string title, string text)
+    {
+        ShowNotification(title, text);
+        if (_flyout is { IsVisible: true }) _flyout.ShowProblem($"{title}: {text}");
     }
 
     // ---------- Monitors and options ----------
