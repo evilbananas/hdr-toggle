@@ -168,13 +168,14 @@ internal sealed class TrayApp : ApplicationContext, IAppHost
         return problem;
     }
 
-    private void CheckGameBar()
+    public void CheckGameBar()
     {
         bool installed = GameBar.IsInstalled();
         if (installed == GameBarInstalled) return;
         GameBarInstalled = installed;
         Log.Write(installed ? "Game Bar was installed." : "Game Bar was removed.");
         ApplyShortcuts();
+        Changed(); // an open settings window shows or hides the Game Bar row
         if (installed && Settings.UseWinAltB)
             ShowNotification("Win + Alt + B handed back to Game Bar",
                 "Xbox Game Bar is installed again. It switches HDR on Win + Alt + B itself, so HDR Toggle stopped using that shortcut.");
