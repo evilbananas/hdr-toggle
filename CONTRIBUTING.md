@@ -33,7 +33,11 @@ For checking the HDR switch without the tray, the exe also has a command-line mo
 HdrToggle.exe --list                 # monitors, their HDR state and whether the settings include them
 HdrToggle.exe --hdr on 1             # turn HDR on for Display 1 (or off, or "all", or a settings id)
 HdrToggle.exe --toggle               # what the shortcut does, using settings.json
+HdrToggle.exe --only "LG TV"         # include only this saved monitor, matched by id or name prefix
 ```
+
+`--only` hands the change to the running copy over a named pipe (`CommandPipe.cs`) when there is one, since the tray
+app saves its in-memory settings on every change and would overwrite an edit made behind its back.
 
 ## Building the installer
 
