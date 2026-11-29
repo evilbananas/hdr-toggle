@@ -46,17 +46,17 @@ internal sealed class MonitorRow : INotifyPropertyChanged
     public string Subtitle => Live switch
     {
         null => "Not connected",
-        { Active: false } => "Connected, not part of the desktop",
+        { Active: false } => "Turned off in Windows display settings",
         { HdrSupported: false } m => $"{m.DisplayName} · No HDR support",
         var m => $"{m.DisplayName} · {m.ColorModeText}",
     };
 
     public string Detail =>
-        NoHdr ? "This monitor doesn't support HDR."
-        : !Enabled ? "Left alone when you switch HDR."
-        : Live is null ? "Switched with the others once it's connected."
-        : !Live.Active ? "Switched with the others once it's part of the desktop."
-        : "Switched when you switch HDR.";
+        NoHdr ? "This monitor doesn't support HDR"
+        : !Enabled ? "Left alone when you switch HDR"
+        : Live is null ? "Switched with the others once it's connected"
+        : !Live.Active ? "Switched with the others once it's turned back on in Windows"
+        : "Switched when you switch HDR";
 
     public string DetailKind => !NoHdr && Enabled ? "Ok" : "Info";
 

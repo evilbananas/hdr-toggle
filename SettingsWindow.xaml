@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:ClassModifier="internal"
         Title="HDR Toggle"
-        Width="760" MinWidth="600" MinHeight="300"
+        Width="700" MinWidth="600" MinHeight="300"
         SizeToContent="Height"
         WindowStartupLocation="CenterScreen"
         SourceInitialized="Window_SourceInitialized" SizeChanged="Window_SizeChanged"
@@ -47,7 +47,7 @@
                     </Grid.ColumnDefinitions>
                     <StackPanel VerticalAlignment="Bottom">
                         <TextBlock Text="Monitors" Style="{StaticResource SectionHeader}" Margin="2,0,0,0" />
-                        <TextBlock Text="HDR switches together on every monitor that's on here" Style="{StaticResource Secondary}" Margin="2,2,0,0" />
+                        <TextBlock Text="Only the monitors turned on here switch HDR" Style="{StaticResource Secondary}" Margin="2,2,0,0" />
                     </StackPanel>
                     <!-- Gray while HDR is off, blue (the accent style) while it's on, like the flyout's tile. -->
                     <Button x:Name="ToggleButton" Grid.Column="1" Click="Toggle_Click">
@@ -162,7 +162,7 @@
                         <TextBlock Text="&#xE7F4;" Style="{StaticResource Icon}" FontSize="32" HorizontalAlignment="Center"
                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                         <TextBlock Text="No monitors found" FontSize="16" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,10,0,0" />
-                        <TextBlock Text="Connect a monitor and it shows up here." HorizontalAlignment="Center" Margin="0,4,0,0"
+                        <TextBlock Text="Connect a monitor and it shows up here" HorizontalAlignment="Center" Margin="0,4,0,0"
                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                     </StackPanel>
                 </Border>
@@ -213,7 +213,7 @@
                             <TextBlock Text="&#xE7FC;" Style="{StaticResource Icon}" FontSize="18" />
                             <StackPanel Grid.Column="1" Margin="0,0,12,0">
                                 <TextBlock Text="Use Win + Alt + B" />
-                                <TextBlock Text="Windows' HDR shortcut switches only the monitors above" Style="{StaticResource Secondary}" />
+                                <TextBlock Text="Takes over Windows' built-in HDR shortcut for the monitors above" Style="{StaticResource Secondary}" />
                                 <!-- Without Game Bar, a way back to it. The Store lists it as "Game Bar", and its search often misses it. -->
                                 <TextBlock x:Name="ReinstallGameBarText" Style="{StaticResource Secondary}" Margin="0,2,0,0" Visibility="Collapsed">
                                     Want Game Bar back? <Hyperlink Click="ReinstallGameBar_Click"
@@ -274,7 +274,7 @@
                         <TextBlock Text="&#xEA8F;" Style="{StaticResource Icon}" FontSize="18" />
                         <StackPanel Grid.Column="1" Margin="0,0,12,0">
                             <TextBlock Text="Notify me when HDR changes" />
-                            <TextBlock Text="Useful when you switch with a shortcut during a game. Problems are always shown." Style="{StaticResource Secondary}" />
+                            <TextBlock Text="Shown as a Windows toast notification" Style="{StaticResource Secondary}" />
                         </StackPanel>
                         <CheckBox x:Name="NotifySwitch" Grid.Column="2" Style="{StaticResource Switch}" Click="Notify_Click"
                                   AutomationProperties.Name="Notify me when HDR changes" />
