@@ -93,27 +93,6 @@
                 </Grid>
             </Button>
 
-            <TextBlock Text="Monitors" Style="{StaticResource Secondary}" Margin="2,14,0,4" />
-            <ItemsControl x:Name="MonitorList" Focusable="False">
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate>
-                        <Grid Margin="2,4">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <CheckBox IsChecked="{Binding Included, Mode=OneWay}" IsEnabled="{Binding CanCheck}" Click="Monitor_Click"
-                                      AutomationProperties.Name="{Binding Name, StringFormat=Switch HDR on {0}}">
-                                <StackPanel>
-                                    <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
-                                    <TextBlock Text="{Binding Detail}" Style="{StaticResource Secondary}" />
-                                </StackPanel>
-                            </CheckBox>
-                            <TextBlock Grid.Column="1" Text="{Binding State}" Style="{StaticResource Secondary}" VerticalAlignment="Center" />
-                        </Grid>
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
         </StackPanel>
 
         <Border BorderThickness="0,1,0,0" BorderBrush="{DynamicResource DividerStrokeColorDefaultBrush}"

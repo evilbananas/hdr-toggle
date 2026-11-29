@@ -2,7 +2,6 @@ using System.Windows;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
-using CheckBox = System.Windows.Controls.CheckBox;
 using DpiChangedEventArgs = System.Windows.DpiChangedEventArgs;
 using KeyEventArgs = System.Windows.Input.KeyEventArgs;
 using Screen = System.Windows.Forms.Screen;
@@ -10,10 +9,8 @@ using static HdrToggle.Native;
 
 namespace HdrToggle;
 
-internal sealed record FlyoutMonitor(string Id, MonitorInfo Live, string Name, string Detail, string State, bool Included, bool CanCheck);
-
 /// <summary>
-/// The panel the tray icon opens, like Quick Settings: a big HDR tile and the monitors to switch.
+/// The panel the tray icon opens, like Quick Settings: a big HDR tile and the shortcuts that switch it.
 /// It is created once and hidden rather than closed, so it opens instantly.
 /// </summary>
 internal partial class Flyout : Window
@@ -58,21 +55,7 @@ internal partial class Flyout : Window
         // White on the accent color in light mode, black in dark mode, as on Windows' own accent buttons.
         Tile.SetResourceReference(ForegroundProperty, allOn ? "TextOnAccentFillColorPrimaryBrush" : "TextFillColorPrimaryBrush");
         TileState.Text = included.Count == 0 ? "" : onCount == included.Count ? "On" : onCount > 0 ? "Mixed" : "Off";
-        TileDetail.Text = included.Count == 0 ? "Pick a monitor below" : string.Join(", ", included.Select(m => m.Label));
-
-        var entries = _host.Settings.Monitors.Select(kv => (Id: kv.Key, Config: kv.Value)).ToList();
-        var matched = MonitorMatcher.Assign(entries, live, e => e.Id, e => e.Config.Model, e => e.Config.LastDevicePath);
-        var entryOf = MonitorMatcher.ByMonitor(matched);
-        MonitorList.ItemsSource = live.Where(m => m.Active).Select(m =>
-        {
-            bool saved = entryOf.TryGetValue(m, out var e);
-            return new FlyoutMonitor(
-                saved ? e.Id : m.Id, m, m.Label,
-                m.HdrSupported ? m.DisplayName : $"{m.DisplayName} · No HDR support",
-                m.HdrSupported ? (m.HdrOn ? "HDR on" : "HDR off") : "",
-                saved && e.Config.Enabled && m.HdrSupported,
-                m.HdrSupported);
-        }).ToList();
+        TileDetail.Text = included.Count == 0 ? "Pick a monitor in Settings" : string.Join(", ", included.Select(m => m.Label));
 
         // The custom shortcut sits by the keyboard icon. Win + Alt + B goes on the right when there's a custom one too,
         // and takes the left spot when it's the only shortcut. "No shortcut" only when there's neither.
@@ -89,13 +72,6 @@ internal partial class Flyout : Window
     {
         Tile.IsEnabled = false; // until the switch finishes and the host refreshes the flyout
         _host.ToggleHdr("flyout");
-    }
-
-    private void Monitor_Click(object sender, RoutedEventArgs e)
-    {
-        var box = (CheckBox)sender;
-        var m = (FlyoutMonitor)box.DataContext;
-        if (_host.SetIncluded(m.Id, m.Live, box.IsChecked == true) is { } problem) TileDetail.Text = problem;
     }
 
     private void Settings_Click(object sender, RoutedEventArgs e)
@@ -131,7 +107,7 @@ internal partial class Flyout : Window
     private void ShowTitleIcon() =>
         TitleIcon.Source = AppIcon.ToImageSource((int)Math.Ceiling(16 * VisualTreeHelper.GetDpi(this).DpiScaleX));
 
-    // The list can grow or shrink while it's open (a monitor plugged in), and a move to another monitor can rescale it.
+    // The detail text can change its height while it's open, and a move to another monitor can rescale it.
     private void Window_SizeChanged(object sender, SizeChangedEventArgs e)
     {
         if (IsVisible) Anchor();
