@@ -10,7 +10,7 @@
         SourceInitialized="Window_SourceInitialized" Deactivated="Window_Deactivated"
         PreviewKeyDown="Window_PreviewKeyDown" SizeChanged="Window_SizeChanged" DpiChanged="Window_DpiChanged">
 
-    <!-- No caption and no resize border; the glass frame over the whole window lets the acrylic backdrop show through. -->
+    <!-- No caption and no resize border; the glass frame over the whole window lets the Mica backdrop show through. -->
     <WindowChrome.WindowChrome>
         <WindowChrome CaptionHeight="0" GlassFrameThickness="-1" ResizeBorderThickness="0" UseAeroCaptionButtons="False" CornerRadius="0" />
     </WindowChrome.WindowChrome>
