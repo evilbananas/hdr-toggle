@@ -19,6 +19,9 @@ internal partial class Flyout : Window
 
     private readonly IAppHost _host;
 
+    /// <summary>Why the last switch from here went wrong, shown under the tile until the next press or until it closes.</summary>
+    private string? _problem;
+
     /// <summary>When it last hid itself because another window took focus.</summary>
     public DateTime HiddenAt { get; private set; }
 
@@ -33,6 +36,7 @@ internal partial class Flyout : Window
     public void Toggle()
     {
         if (IsVisible) { Hide(); return; }
+        _problem = null;
         // The click on the tray icon took focus from the flyout, which hid it a moment ago: that click meant "close".
         if (DateTime.UtcNow - HiddenAt < TimeSpan.FromMilliseconds(300)) return;
 
@@ -55,7 +59,9 @@ internal partial class Flyout : Window
         // White on the accent color in light mode, black in dark mode, as on Windows' own accent buttons.
         Tile.SetResourceReference(ForegroundProperty, allOn ? "TextOnAccentFillColorPrimaryBrush" : "TextFillColorPrimaryBrush");
         TileState.Text = included.Count == 0 ? "" : onCount == included.Count ? "On" : onCount > 0 ? "Mixed" : "Off";
-        TileDetail.Text = included.Count == 0 ? "Pick a monitor in Settings" : string.Join(", ", included.Select(m => m.Label));
+        TileDetail.TextWrapping = _problem is null ? TextWrapping.NoWrap : TextWrapping.Wrap;
+        TileDetail.Text = _problem
+            ?? (included.Count == 0 ? "Pick a monitor in Settings" : string.Join(", ", included.Select(m => m.Label)));
 
         // The custom shortcut sits by the keyboard icon. Win + Alt + B goes on the right when there's a custom one too,
         // and takes the left spot when it's the only shortcut. "No shortcut" only when there's neither.
@@ -71,7 +77,15 @@ internal partial class Flyout : Window
     private void Tile_Click(object sender, RoutedEventArgs e)
     {
         Tile.IsEnabled = false; // until the switch finishes and the host refreshes the flyout
+        _problem = null;
         _host.ToggleHdr("flyout");
+    }
+
+    /// <summary>Shows a message under the tile in place of the monitor names, which a refresh keeps.</summary>
+    public void ShowProblem(string text)
+    {
+        _problem = text;
+        Refresh();
     }
 
     private void Settings_Click(object sender, RoutedEventArgs e)
