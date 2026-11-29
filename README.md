@@ -17,6 +17,19 @@ Run `HDRToggle-Setup-<version>.exe`. It installs the .NET Desktop Runtime if nee
 
 Settings are kept in `%APPDATA%\HDRToggle\settings.json`, next to the log.
 
+## Command line
+
+`HdrToggle.exe` is in `C:\Program Files\HDRToggle`, which isn't on your PATH. It takes one of these options:
+
+```
+HdrToggle --list                                   list monitors, their HDR state and whether settings include them
+HdrToggle --hdr on|off <id|display number|all>     switch one monitor, or every HDR monitor
+HdrToggle --toggle                                 do what the shortcut does
+HdrToggle --only <name|id>                         include one saved monitor and leave out the others
+```
+
+`--only` takes a monitor's id or the start of its name, such as `"LG TV"`, and works for monitors that aren't connected. If the tray app is running, the change goes through the tray app, so it isn't overwritten the next time the tray app saves. Exit codes are 0 for success, 1 for a failure and 2 for a bad option.
+
 ## Works with Color Profile Keeper
 
 Windows often drops a monitor's color profile when HDR is switched. [Color Profile Keeper](https://github.com/evilbananas/color-profile-keeper) puts the SDR and HDR profiles back each time, so the two apps work well together.
