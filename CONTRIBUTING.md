@@ -58,9 +58,9 @@ it.
 dotnet run --file tools/screenshot.cs
 ```
 
-This opens the settings window with made-up monitors and captures it in light and dark mode to
-`docs\settings-light.png` and `docs\settings-dark.png`. A plain background covers the screens while it runs. Keep the
-mouse away from the window.
+This opens the settings window and the tray panel with made-up monitors and captures each in light and dark mode to
+`docs\settings-light.png`, `docs\settings-dark.png`, `docs\flyout-light.png` and `docs\flyout-dark.png`. A plain
+background covers the screens while it runs. Keep the mouse away from the windows.
 
 ## Releasing
 

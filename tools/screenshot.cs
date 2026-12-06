@@ -1,8 +1,8 @@
-// Captures the settings window with made-up monitors, in light and dark mode, for the README.
+// Captures the settings window and the tray panel with made-up monitors, in light and dark mode, for the README.
 // Run from the repo root:  dotnet run --file tools/screenshot.cs
-// Writes docs/settings-light.png and docs/settings-dark.png. The window opens on screen for a moment, since the
-// capture includes the title bar and backdrop that only Windows draws. Nothing is saved or switched: the window gets
-// a sample host with settings that exist only in memory, and nothing is clicked.
+// Writes docs/settings-light.png, docs/settings-dark.png, docs/flyout-light.png and docs/flyout-dark.png. The windows
+// open on screen for a moment, since the capture includes the title bar and backdrop that only Windows draws. Nothing
+// is saved or switched: the windows get a sample host with settings that exist only in memory, and nothing is clicked.
 // Based on Color Profile Keeper's tools/screenshot.cs. HdrToggle.csproj lets this assembly see its internal types.
 #:project ../HdrToggle.csproj
 #:property TargetFramework=net10.0-windows10.0.22000.0
@@ -58,8 +58,19 @@ static class Program
             Wait(TimeSpan.FromMilliseconds(1500)); // the backdrop and theme settle after the first frame
             Capture(window, $"docs/settings-{name}.png");
             window.Close();
+
+            var flyout = new Flyout(host) { Topmost = true };
+            flyout.Refresh();
+            flyout.Show();
+            flyout.Left = SystemParameters.PrimaryScreenWidth / 2 - flyout.ActualWidth / 2;
+            flyout.Top = SystemParameters.PrimaryScreenHeight / 2 - flyout.ActualHeight / 2;
+            flyout.Activate(); // it hides itself when it loses focus
+            Wait(TimeSpan.FromMilliseconds(1500));
+            Capture(flyout, $"docs/flyout-{name}.png");
+            flyout.Close();
+
             backdrop.Close();
-            Console.WriteLine($"Wrote docs/settings-{name}.png");
+            Console.WriteLine($"Wrote docs/settings-{name}.png and docs/flyout-{name}.png");
         }
         app.Shutdown();
     }
