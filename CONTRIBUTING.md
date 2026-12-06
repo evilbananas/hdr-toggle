@@ -3,7 +3,7 @@
 For a bug fix, go ahead and open a pull request. For anything else, please open an issue first so we can agree on it
 before you spend time on the code.
 
-This covers building HDR Toggle. For installing and using it, see the [README](README.md).
+This covers building and releasing HDR Toggle. For installing and using it, see the [README](README.md).
 
 ## Setup
 
@@ -20,8 +20,11 @@ winget install JRSoftware.InnoSetup
 dotnet build
 ```
 
-Then start `bin\Debug\net10.0-windows10.0.22000.0\HdrToggle.exe`. Only one copy runs at a time; starting it again opens
-the settings window of the copy that's running, so close an installed copy first.
+In VS Code, F5 builds and starts the tray app. The second launch configuration runs `--list`, which prints the
+connected monitors, their HDR state and whether the settings include them, then exits without changing anything.
+
+Outside VS Code, start `bin\Debug\net10.0-windows10.0.22000.0\HdrToggle.exe`. Only one copy runs at a time; starting it
+again opens the settings window of the copy that's running, so close an installed copy first.
 
 The app's settings and log are in `%APPDATA%\HDRToggle`.
 

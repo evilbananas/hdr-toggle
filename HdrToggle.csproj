@@ -6,7 +6,7 @@
     <TargetFramework>net10.0-windows10.0.22000.0</TargetFramework>
     <SupportedOSPlatformVersion>10.0.22000.0</SupportedOSPlatformVersion>
     <UseWindowsForms>true</UseWindowsForms>
-    <!-- The tray runs on WinForms; the settings window and flyout will be WPF for the Fluent theme. -->
+    <!-- The tray runs on WinForms; the settings window and flyout are WPF for the Fluent theme. -->
     <UseWPF>true</UseWPF>
     <!-- ThemeMode (Fluent) is marked experimental. -->
     <NoWarn>$(NoWarn);WPF0001</NoWarn>
@@ -17,6 +17,7 @@
     <!-- Program icon; the tray and windows load the same file. Regenerate it with tools/make-icon.cs. -->
     <ApplicationIcon>app.ico</ApplicationIcon>
     <AssemblyName>HdrToggle</AssemblyName>
+    <!-- Bump this for each release. The installer reads it from the built exe. -->
     <Version>0.1.0</Version>
     <Product>HDR Toggle</Product>
     <Company>evilbananas</Company>
@@ -25,8 +26,10 @@
     <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
     <ServerGarbageCollection>false</ServerGarbageCollection>
     <InvariantGlobalization>true</InvariantGlobalization>
+    <!-- WPF bindings create an en-US culture; let invariant mode hand one out instead of throwing. -->
     <PredefinedCulturesOnly>false</PredefinedCulturesOnly>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <!-- dist/ holds build-installer.ps1 output, not sources. -->
     <DefaultItemExcludes>$(DefaultItemExcludes);dist/**</DefaultItemExcludes>
   </PropertyGroup>
 
