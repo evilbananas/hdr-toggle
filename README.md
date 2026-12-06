@@ -28,7 +28,7 @@ Settings are kept in `%APPDATA%\HDRToggle\settings.json`, next to the log.
 
 ## Command line
 
-`HdrToggle.exe` is in `C:\Program Files\HDRToggle`, which isn't on your PATH. It takes one of these options:
+`HdrToggle.exe` is in `%LOCALAPPDATA%\Programs\HDRToggle`, which isn't on your PATH. It takes one of these options:
 
 ```
 HdrToggle --list                                   list monitors, their HDR state and whether settings include them
