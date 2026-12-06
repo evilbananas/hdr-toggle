@@ -7,6 +7,15 @@ A Windows 11 tray app that turns HDR on and off for the monitors you pick, all a
   <img alt="The settings window with four monitors" src="docs/settings-light.png" width="760">
 </picture>
 
+## Tray panel
+
+Left-click the tray icon to open a card with a button that toggles HDR on the monitors you've set up. The card also shows which shortcuts are configured.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/flyout-dark.png">
+  <img alt="The tray panel with HDR on for two monitors" src="docs/flyout-light.png" width="360">
+</picture>
+
 ## Win + Alt + B
 
 HDR Toggle can take over Win + Alt + B, but only when Xbox Game Bar isn't installed. Game Bar answers that shortcut itself, in a way Windows doesn't let other apps block, so with both installed each would switch HDR on every press. While Game Bar is installed the option stays off, and the settings window offers to remove Game Bar for you. You can reinstall Game Bar from the Microsoft Store at any time; HDR Toggle then hands the shortcut back to it.
