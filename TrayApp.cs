@@ -91,6 +91,7 @@ internal sealed class TrayApp : ApplicationContext, IAppHost
         _commands = new CommandPipe(ui, RunCommand);
 
         GameBarInstalled = GameBar.IsInstalled();
+        GameBar.SilenceLinks(!GameBarInstalled);
         if (GameBarInstalled && Settings.UseWinAltB)
             Log.Write("Game Bar is installed, so Win + Alt + B is left to it.");
         if (ApplyShortcuts() is { } problem) ShowNotification("Shortcut not set", problem);
@@ -174,6 +175,7 @@ internal sealed class TrayApp : ApplicationContext, IAppHost
         if (installed == GameBarInstalled) return;
         GameBarInstalled = installed;
         Log.Write(installed ? "Game Bar was installed." : "Game Bar was removed.");
+        GameBar.SilenceLinks(!installed);
         ApplyShortcuts();
         Changed(); // an open settings window shows or hides the Game Bar row
         if (installed && Settings.UseWinAltB)

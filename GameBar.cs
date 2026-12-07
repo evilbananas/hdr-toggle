@@ -1,3 +1,4 @@
+using Microsoft.Win32;
 using Windows.Management.Deployment;
 
 namespace HdrToggle;
@@ -10,6 +11,54 @@ namespace HdrToggle;
 internal static class GameBar
 {
     private const string FamilyName = "Microsoft.XboxGamingOverlay_8wekyb3d8bbwe";
+
+    // With Game Bar gone, Windows still opens these links when the controller's Xbox button is pressed (and on
+    // Win + G), and asks the user to find an app for them in the Store. A handler that does nothing stops that.
+    // systray.exe is a stub that ships with Windows and exits at once without a window.
+    private static readonly string[] Links = ["ms-gamebar", "ms-gamingoverlay"];
+    private const string Marker = "HDRToggleSilenced";
+
+    /// <summary>
+    /// Silences Game Bar's links while it is uninstalled, and undoes that once it is back so they reach it again.
+    /// Only keys marked as ours are undone. Left in place on uninstall: it's harmless, and the popups would return.
+    /// </summary>
+    public static void SilenceLinks(bool silence)
+    {
+        foreach (string link in Links)
+        {
+            try
+            {
+                if (silence) Silence(link);
+                else Unsilence(link);
+            }
+            catch (Exception ex) when (ex is UnauthorizedAccessException or System.Security.SecurityException or IOException)
+            {
+                Log.Write($"Could not {(silence ? "silence" : "restore")} {link} links: {ex.Message}");
+            }
+        }
+    }
+
+    private static void Silence(string link)
+    {
+        using var key = Registry.CurrentUser.CreateSubKey($@"Software\Classes\{link}");
+        if (key.GetValue(Marker) is not null) return;
+        key.SetValue("URL Protocol", "");
+        key.SetValue("NoOpenWith", "");
+        using (var command = key.CreateSubKey(@"shell\open\command"))
+            command.SetValue("", $"\"{Environment.SystemDirectory}\\systray.exe\"");
+        key.SetValue(Marker, 1);
+        Log.Write($"Silenced {link} links, which Windows opens on the controller's Xbox button.");
+    }
+
+    private static void Unsilence(string link)
+    {
+        using var key = Registry.CurrentUser.OpenSubKey($@"Software\Classes\{link}", writable: true);
+        if (key?.GetValue(Marker) is null) return;
+        key.DeleteSubKeyTree("shell", throwOnMissingSubKey: false);
+        key.DeleteValue("NoOpenWith", throwOnMissingValue: false);
+        key.DeleteValue(Marker);
+        Log.Write($"Handed {link} links back to Game Bar.");
+    }
 
     public static bool IsInstalled()
     {
