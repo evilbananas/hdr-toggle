@@ -20,6 +20,8 @@ Left-click the tray icon to open a card with a button that toggles HDR on the mo
 
 HDR Toggle can take over Win + Alt + B, but only when Xbox Game Bar isn't installed. Game Bar answers that shortcut itself, in a way Windows doesn't let other apps block, so with both installed each would switch HDR on every press. While Game Bar is installed the option stays off, and the settings window offers to remove Game Bar for you. You can reinstall Game Bar from the Microsoft Store at any time; HDR Toggle then hands the shortcut back to it.
 
+Without Game Bar, Windows still tries to open it when you press the Xbox button on a controller, and asks you to find an app for an `ms-gamebar` link in the Microsoft Store. HDR Toggle registers a handler that does nothing for those links while Game Bar is gone, and removes it when Game Bar is reinstalled. The handler stays if you uninstall HDR Toggle.
+
 ## Install
 
 Run `HDRToggle-Setup-<version>.exe`. It installs the .NET Desktop Runtime if needed.
