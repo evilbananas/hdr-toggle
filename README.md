@@ -4,7 +4,7 @@ A Windows 11 tray app that turns HDR on and off for the monitors you pick, all a
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/settings-dark.png">
-  <img alt="The settings window with four monitors" src="docs/settings-light.png" width="760">
+  <img alt="The settings window with four monitors" src="docs/settings-light.png" width="700">
 </picture>
 
 ## Tray panel

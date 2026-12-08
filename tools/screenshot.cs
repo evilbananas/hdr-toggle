@@ -3,6 +3,8 @@
 // Writes docs/settings-light.png, docs/settings-dark.png, docs/flyout-light.png and docs/flyout-dark.png. The windows
 // open on screen for a moment, since the capture includes the title bar and backdrop that only Windows draws. Nothing
 // is saved or switched: the windows get a sample host with settings that exist only in memory, and nothing is clicked.
+// The README shows the pictures at their pixel size, so the windows must open on a display at 100% scaling. At any
+// other scaling the tool stops and writes nothing; a browser shrinking a 175% picture blurs the 16 px title icon.
 // Based on Color Profile Keeper's tools/screenshot.cs. HdrToggle.csproj lets this assembly see its internal types.
 #:project ../HdrToggle.csproj
 #:property TargetFramework=net10.0-windows10.0.22000.0
@@ -35,6 +37,7 @@ static class Program
         SettingsWindow.EnsureWpf(); // the Fluent theme and the app's shared styles
         var app = WpfApp.Current;
         var host = new SampleHost();
+        var shots = new List<(string File, Bitmap Picture)>(); // saved only once every capture is at 100%
         // The windows' 1px border is partly see-through. Behind it goes GitHub's page color for that theme, so the
         // border looks in the README the way it does on screen, instead of showing whatever is on the desktop.
         foreach (var (theme, page, name) in new[] { (ThemeMode.Light, "#FFFFFF", "light"), (ThemeMode.Dark, "#0D1117", "dark") })
@@ -56,7 +59,7 @@ static class Program
             ((MonitorRow)rows[0]!).Expanded = true;
             window.Show();
             Wait(TimeSpan.FromMilliseconds(1500)); // the backdrop and theme settle after the first frame
-            Capture(window, $"docs/settings-{name}.png");
+            shots.Add(($"docs/settings-{name}.png", Capture(window)));
             window.Close();
 
             var flyout = new Flyout(host) { Topmost = true };
@@ -66,26 +69,39 @@ static class Program
             flyout.Top = SystemParameters.PrimaryScreenHeight / 2 - flyout.ActualHeight / 2;
             flyout.Activate(); // it hides itself when it loses focus
             Wait(TimeSpan.FromMilliseconds(1500));
-            Capture(flyout, $"docs/flyout-{name}.png");
+            shots.Add(($"docs/flyout-{name}.png", Capture(flyout)));
             flyout.Close();
 
             backdrop.Close();
-            Console.WriteLine($"Wrote docs/settings-{name}.png and docs/flyout-{name}.png");
         }
         app.Shutdown();
+
+        foreach (var (file, picture) in shots)
+        {
+            picture.Save(file, ImageFormat.Png);
+            Console.WriteLine($"Wrote {file} ({picture.Width}x{picture.Height})");
+        }
     }
 
-    static void Capture(Window window, string file)
+    static Bitmap Capture(Window window)
     {
+        double scale = System.Windows.Media.VisualTreeHelper.GetDpi(window).DpiScaleX;
+        if (scale != 1)
+        {
+            Console.Error.WriteLine($"{window.GetType().Name} opened on a display at {scale:P0} scaling. Set the main display " +
+                "to 100% (Settings > System > Display > Scale), or make a 100% display the main one, and run this again. " +
+                "No pictures were written.");
+            Environment.Exit(1);
+        }
+
         var hwnd = new WindowInteropHelper(window).Handle;
         if (DwmGetWindowAttribute(hwnd, 9 /* DWMWA_EXTENDED_FRAME_BOUNDS */, out var r, Marshal.SizeOf<RECT>()) != 0)
             throw new InvalidOperationException("Couldn't read the window bounds");
-        using var bmp = new Bitmap(r.Right - r.Left, r.Bottom - r.Top, PixelFormat.Format32bppArgb);
+        var bmp = new Bitmap(r.Right - r.Left, r.Bottom - r.Top, PixelFormat.Format32bppArgb);
         using (var g = Graphics.FromImage(bmp)) g.CopyFromScreen(r.Left, r.Top, 0, 0, bmp.Size);
 
         // The screen copy has whatever is behind the window's rounded corners; make those pixels transparent.
-        double scale = System.Windows.Media.VisualTreeHelper.GetDpi(window).DpiScaleX;
-        double radius = 8 * scale;
+        const double radius = 8;
         for (int y = 0; y < radius; y++)
             for (int x = 0; x < radius; x++)
             {
@@ -94,7 +110,7 @@ static class Program
                 foreach (var (px, py) in new[] { (x, y), (bmp.Width - 1 - x, y), (x, bmp.Height - 1 - y), (bmp.Width - 1 - x, bmp.Height - 1 - y) })
                     bmp.SetPixel(px, py, Color.Transparent);
             }
-        bmp.Save(file, ImageFormat.Png);
+        return bmp;
     }
 
     static void Wait(TimeSpan time)
