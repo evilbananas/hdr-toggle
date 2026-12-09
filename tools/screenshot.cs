@@ -128,23 +128,23 @@ static class Program
 }
 
 /// <summary>
-/// Made-up monitors and settings for the pictures: two HDR monitors with HDR on, one without HDR, and a TV that's
-/// saved but not connected. Every change the windows ask for is ignored.
+/// Made-up monitors and settings for the pictures: an HDR monitor that's switched, with HDR on, a second HDR monitor
+/// that's left alone, one without HDR, and a TV that's saved but not connected and left alone. Picking one monitor out of
+/// several is the point of the app. Every change the windows ask for is ignored.
 /// </summary>
 sealed class SampleHost : IAppHost
 {
     private readonly List<MonitorInfo> _monitors =
     [
         Monitor("OLED32Q", new EdidIdentity("ABC", 0x3201, "1A2B3C4D", "OLED32Q"), display: 1, hdr: true, hdrOn: true),
-        Monitor("IPS27U", new EdidIdentity("XYZ", 0x2704, "9F8E7D6C", "IPS27U"), display: 2, hdr: true, hdrOn: true),
+        Monitor("IPS27U", new EdidIdentity("XYZ", 0x2704, "9F8E7D6C", "IPS27U"), display: 2, hdr: true, hdrOn: false),
         Monitor("Office 24", new EdidIdentity("DEF", 0x2410, "55AA1234", "Office 24"), display: 3, hdr: false, hdrOn: false),
     ];
 
     public SampleHost()
     {
-        foreach (var m in _monitors.Where(m => m.HdrSupported))
-            Settings.Remember(m, _monitors).Enabled = true;
-        Settings.Monitors["TVC-6501"] = new MonitorConfig { FriendlyName = "Living room TV", Identity = "TVC 6501", Model = "TVC-6501", Enabled = true };
+        Settings.Remember(_monitors[0], _monitors).Enabled = true;
+        Settings.Monitors["TVC-6501"] = new MonitorConfig { FriendlyName = "Living room TV", Identity = "TVC 6501", Model = "TVC-6501", Enabled = false };
     }
 
     private static MonitorInfo Monitor(string name, EdidIdentity edid, int display, bool hdr, bool hdrOn) =>

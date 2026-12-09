@@ -13,7 +13,7 @@ Left-click the tray icon to open a card with a button that toggles HDR on the mo
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/flyout-dark.png">
-  <img alt="The tray panel with HDR on for two monitors" src="docs/flyout-light.png" width="360">
+  <img alt="The tray panel with HDR on for one monitor" src="docs/flyout-light.png" width="360">
 </picture>
 
 ## Win + Alt + B
