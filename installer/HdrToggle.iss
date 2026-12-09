@@ -39,7 +39,7 @@ ArchitecturesInstallIn64BitMode=x64compatible
 
 OutputDir=..\dist
 OutputBaseFilename=HDRToggle-Setup-{#AppVersion}
-SetupIconFile=..\app.ico
+SetupIconFile=..\src\app.ico
 UninstallDisplayIcon={app}\{#AppExe}
 Compression=lzma2/ultra64
 SolidCompression=yes
