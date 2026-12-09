@@ -5,8 +5,8 @@
 // is saved or switched: the windows get a sample host with settings that exist only in memory, and nothing is clicked.
 // The README shows the pictures at their pixel size, so the windows must open on a display at 100% scaling. At any
 // other scaling the tool stops and writes nothing; a browser shrinking a 175% picture blurs the 16 px title icon.
-// Based on Color Profile Keeper's tools/screenshot.cs. HdrToggle.csproj lets this assembly see its internal types.
-#:project ../HdrToggle.csproj
+// Based on Color Profile Keeper's tools/screenshot.cs. src/HdrToggle.csproj lets this assembly see its internal types.
+#:project ../src/HdrToggle.csproj
 #:property TargetFramework=net10.0-windows10.0.22000.0
 #:property UseWPF=true
 #:property UseWindowsForms=true

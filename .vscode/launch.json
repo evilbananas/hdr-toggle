@@ -6,7 +6,7 @@
       "type": "coreclr",
       "request": "launch",
       "preLaunchTask": "build",
-      "program": "${workspaceFolder}/bin/Debug/net10.0-windows10.0.22000.0/HdrToggle.exe",
+      "program": "${workspaceFolder}/src/bin/Debug/net10.0-windows10.0.22000.0/HdrToggle.exe",
       "cwd": "${workspaceFolder}",
       "console": "internalConsole",
       "stopAtEntry": false
@@ -16,7 +16,7 @@
       "type": "coreclr",
       "request": "launch",
       "preLaunchTask": "build",
-      "program": "${workspaceFolder}/bin/Debug/net10.0-windows10.0.22000.0/HdrToggle.exe",
+      "program": "${workspaceFolder}/src/bin/Debug/net10.0-windows10.0.22000.0/HdrToggle.exe",
       "args": ["--list"],
       "cwd": "${workspaceFolder}",
       "console": "internalConsole",
