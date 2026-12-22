@@ -75,15 +75,15 @@ internal partial class SettingsWindow : Window
         LastText.Text = _host.Last is { } last
             ? $"HDR turned {(last.TurnedOn ? "on" : "off")} {FormatWhen(last.When)} ({last.Source})"
             : "HDR not switched since the app started";
-        LastText.ToolTip = _host.Last is { } l ? $"{l.When:g}" : null;
+        LastText.ToolTip = _host.Last is { } l ? $"{WindowsFormat.Date(l.When)} {WindowsFormat.Time(l.When)}" : null;
     }
 
     /// <summary>A time of day for today, otherwise with the day so an older switch isn't mistaken for today's.</summary>
     private static string FormatWhen(DateTime when) => (DateTime.Today - when.Date).Days switch
     {
-        0 => $"at {when:HH:mm}",
-        1 => $"yesterday at {when:HH:mm}",
-        _ => $"{when:d} at {when:HH:mm}",
+        0 => $"at {WindowsFormat.Time(when)}",
+        1 => $"yesterday at {WindowsFormat.Time(when)}",
+        _ => $"{WindowsFormat.Date(when)} at {WindowsFormat.Time(when)}",
     };
 
     private void RefreshRows(List<MonitorInfo> live)
