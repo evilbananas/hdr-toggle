@@ -46,7 +46,11 @@ internal partial class SettingsWindow : Window
     }
 
     // Game Bar may have been installed or removed from the Store while the window was in the background.
-    private void Window_Activated(object? sender, EventArgs e) => _host.CheckGameBar();
+    private void Window_Activated(object? sender, EventArgs e)
+    {
+        _host.CheckGameBar();
+        ShowLastToggle(); // its day is relative to today, so redo it when the window comes back after midnight
+    }
 
     private void Window_Closed(object? sender, EventArgs e)
     {
@@ -63,10 +67,24 @@ internal partial class SettingsWindow : Window
         RefreshShortcuts();
         StartupSwitch.IsChecked = Startup.IsEnabled();
         NotifySwitch.IsChecked = _host.Settings.NotifyOnToggle;
-        LastText.Text = _host.Last is { } last
-            ? $"HDR turned {(last.TurnedOn ? "on" : "off")} at {last.When:HH:mm} ({last.Source})"
-            : "HDR not switched since the app started";
+        ShowLastToggle();
     }
+
+    private void ShowLastToggle()
+    {
+        LastText.Text = _host.Last is { } last
+            ? $"HDR turned {(last.TurnedOn ? "on" : "off")} {FormatWhen(last.When)} ({last.Source})"
+            : "HDR not switched since the app started";
+        LastText.ToolTip = _host.Last is { } l ? $"{l.When:g}" : null;
+    }
+
+    /// <summary>A time of day for today, otherwise with the day so an older switch isn't mistaken for today's.</summary>
+    private static string FormatWhen(DateTime when) => (DateTime.Today - when.Date).Days switch
+    {
+        0 => $"at {when:HH:mm}",
+        1 => $"yesterday at {when:HH:mm}",
+        _ => $"{when:d} at {when:HH:mm}",
+    };
 
     private void RefreshRows(List<MonitorInfo> live)
     {
