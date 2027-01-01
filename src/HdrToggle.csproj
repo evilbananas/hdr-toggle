@@ -18,7 +18,7 @@
     <ApplicationIcon>app.ico</ApplicationIcon>
     <AssemblyName>HdrToggle</AssemblyName>
     <!-- Bump this for each release. The installer reads it from the built exe. -->
-    <Version>0.1.0</Version>
+    <Version>0.1.1</Version>
     <Product>HDR Toggle</Product>
     <Company>evilbananas</Company>
 
