@@ -114,6 +114,7 @@ internal static class Displays
     /// Settings key per monitor, so settings follow the monitor rather than a display number or port:
     ///  1. EDID manufacturer + product + serial, when the monitor reports a serial and no other connected monitor shares it.
     ///  2. Otherwise that EDID key plus the device instance (port-specific), so identical serial-less monitors stay apart.
+    ///     MonitorMatcher still finds one that moved to another port if it's the only one of its model.
     ///  3. With no readable EDID at all, the device path.
     /// </summary>
     private static IEnumerable<MonitorInfo> AssignIds(List<MonitorInfo> monitors)
