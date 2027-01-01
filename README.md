@@ -24,7 +24,19 @@ Without Game Bar, Windows still tries to open it when you press the Xbox button 
 
 ## Install
 
-Run `HDRToggle-Setup-<version>.exe`. It installs the .NET Desktop Runtime if needed.
+### Manual
+
+Download `HDRToggle-Setup-<version>.exe` from the [latest release](https://github.com/evilbananas/hdr-toggle/releases/latest).
+
+### Winget
+
+Open a **Terminal** or **PowerShell** and run the below command:
+
+   ```
+   winget install evilbananas.HDRToggle
+   ```
+
+### Settings file
 
 Settings are kept in `%APPDATA%\HDRToggle\settings.json`, next to the log.
 
