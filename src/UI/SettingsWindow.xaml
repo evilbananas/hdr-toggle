@@ -50,11 +50,16 @@
                         <TextBlock Text="Only the monitors turned on here switch HDR" Style="{StaticResource Secondary}" Margin="2,2,0,0" />
                     </StackPanel>
                     <!-- Gray while HDR is off, blue (the accent style) while it's on, like the flyout's tile. -->
-                    <Button x:Name="ToggleButton" Grid.Column="1" Click="Toggle_Click">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="&#xE706;" Style="{StaticResource Icon}" Margin="0,1,8,0" />
-                            <TextBlock x:Name="ToggleText" Text="Turn HDR on" />
-                        </StackPanel>
+                    <Button x:Name="ToggleButton" Grid.Column="1" Click="Toggle_Click" Content="Turn HDR on">
+                        <!-- A template, because a panel set as the content doesn't get the theme's gray text when the button is disabled. -->
+                        <Button.ContentTemplate>
+                            <DataTemplate>
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE706;" Style="{StaticResource Icon}" Margin="0,1,8,0" />
+                                    <TextBlock Text="{Binding}" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </Button.ContentTemplate>
                     </Button>
                 </Grid>
 

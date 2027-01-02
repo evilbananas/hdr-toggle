@@ -137,7 +137,7 @@ internal partial class SettingsWindow : Window
     {
         var included = HdrSwitcher.IncludedLive(_host.Settings, live);
         bool allOn = !HdrSwitcher.WouldTurnOn(included);
-        ToggleText.Text = allOn ? "Turn HDR off" : "Turn HDR on";
+        ToggleButton.Content = allOn ? "Turn HDR off" : "Turn HDR on";
         // Blue while HDR is on for every included monitor, gray otherwise: the same rule as the flyout's tile.
         // Clearing (not setting null) lets the theme's normal button style apply again.
         if (allOn) ToggleButton.Style = (Style)FindResource("AccentButtonStyle");
