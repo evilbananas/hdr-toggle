@@ -14,8 +14,9 @@ internal static class GameBar
 
     // With Game Bar gone, Windows still opens these links when the controller's Xbox button is pressed (and on
     // Win + G), and asks the user to find an app for them in the Store. A handler that does nothing stops that.
+    // ms-gamebarservices is in Windows' GamePanel.exe; no popup has been seen for it, so it's here as a precaution.
     // systray.exe is a stub that ships with Windows and exits at once without a window.
-    private static readonly string[] Links = ["ms-gamebar", "ms-gamingoverlay"];
+    private static readonly string[] Links = ["ms-gamebar", "ms-gamingoverlay", "ms-gamebarservices"];
     private const string Marker = "HDRToggleSilenced";
 
     /// <summary>
@@ -47,7 +48,7 @@ internal static class GameBar
         using (var command = key.CreateSubKey(@"shell\open\command"))
             command.SetValue("", $"\"{Environment.SystemDirectory}\\systray.exe\"");
         key.SetValue(Marker, 1);
-        Log.Write($"Silenced {link} links, which Windows opens on the controller's Xbox button.");
+        Log.Write($"Silenced {link} links while Game Bar isn't installed.");
     }
 
     private static void Unsilence(string link)
